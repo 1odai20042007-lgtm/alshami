@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>شبكة الشامي - إدارة الاشتراكات والحسابات</title>
+  <title>شبكة الشامي - إدارة الاشتراكات والحسابات (odai)</title>
   <style>
     :root {
       --bg: #eef2f7;
@@ -256,10 +256,10 @@
 
   <!-- شاشة الدخول -->
   <div id="lockScreen" class="lock-wrap">
-    <div class="dev-credit">المبرمج عدي الشامي</div>
+    <div class="dev-credit">المبرمج عدي الشامي • odai</div>
     <div class="lock-card">
       <div style="text-align:center;">
-        <span class="brand-pill">نظام إدارة الشبكة</span>
+        <span class="brand-pill">نظام إدارة الشبكة • odai</span>
       </div>
       <h2 class="lock-title">تسجيل الدخول - شبكة الشامي</h2>
       <p class="lock-sub">اختر حساباً محفوظاً أو أدخل البريد الإلكتروني وكلمة السر</p>
@@ -274,7 +274,7 @@
 
       <div class="field">
         <label for="inEmail">البريد الإلكتروني</label>
-        <input type="email" id="inEmail" value="" placeholder="example@mail.com" autocomplete="username">
+        <input type="email" id="inEmail" value="" placeholder="odai2004@gmail.com" autocomplete="username">
       </div>
       <br>
       <div class="field">
@@ -291,12 +291,13 @@
   <div id="appScreen" class="container" style="display:none;">
     <header class="topbar">
       <div>
-        <h1>نظام اشتراكات شبكة الشامي</h1>
+        <h1>نظام اشتراكات شبكة الشامي — odai</h1>
         <p>المبرمج عدي الشامي — إدارة المستخدمين، المصاريف، العملات (SYP / USD)، والنسخ الاحتياطي</p>
       </div>
       <div class="topbar-actions">
         <span id="whoBadge" class="user-chip">-</span>
         <span id="syncStatus" class="sync-badge">جاري التحقق من المزامنة...</span>
+        <button type="button" class="btn-light" onclick="configureCloudUrl()">إعداد المزامنة</button>
         <button type="button" class="btn-light" onclick="forceSyncNow()">مزامنة الآن</button>
         <button type="button" class="btn-light" onclick="refreshPageNow()">تحديث (F5)</button>
         <button type="button" class="btn-light" onclick="exportBackup()">تصدير نسخة</button>
@@ -451,21 +452,65 @@
   </div>
 
   <script>
+    var OWNER_TAG = "odai";
     var SUPER_EM = "odai2004@gmail.com";
     var SUPER_PW = "odai2004";
     var LEGACY_STORE_KEY = "shami_stable_v1";
-    var V2_STORE_KEY = "shami_multi_acc_v2";
-    var KNOWN_LOGINS_KEY = "shami_known_logins_v1";
-    var SESS_KEY = "shami_saved_account";
+    var V2_STORE_KEY = "shami_multi_acc_v2_" + OWNER_TAG;
+    var KNOWN_LOGINS_KEY = "shami_known_logins_v1_" + OWNER_TAG;
+    var SESS_KEY = "shami_saved_account_" + OWNER_TAG;
+    var CLOUD_URL_KEY = "shami_cloud_url_" + OWNER_TAG;
 
-    /* ضع رابط Firebase Realtime Database هنا لمزامنة الحسابات وبياناتها بين اللابتوب والهاتف */
+    var SHAMCASH_NAME = "عدي عبد الكريم الشامي";
+    var SHAMCASH_CODE = "5397f7d048210256d22d3f8080ad6bac";
+    var SHAMCASH_QR_URL = "https://1odai20042007-lqtm.github.io/alshami/shamcash.jpg";
+
     var CLOUD_DB_URL = "";
+    try {
+      var savedCloud = localStorage.getItem(CLOUD_URL_KEY);
+      if (savedCloud) CLOUD_DB_URL = savedCloud.trim();
+    } catch (e) {}
+
+    function getCloudUrl() {
+      return String(CLOUD_DB_URL || "").trim().replace(/\/+$/, "");
+    }
+
+    function configureCloudUrl() {
+      var cur = getCloudUrl();
+      var next = prompt("أدخل رابط Firebase Realtime Database للمزامنة بين الهاتف واللابتوب (اتركه فارغاً للإلغاء):", cur);
+      if (next === null) return;
+      CLOUD_DB_URL = String(next || "").trim();
+      try {
+        if (CLOUD_DB_URL) localStorage.setItem(CLOUD_URL_KEY, CLOUD_DB_URL);
+        else localStorage.removeItem(CLOUD_URL_KEY);
+      } catch (e) {}
+      if (getCloudUrl()) {
+        setSyncBadge("جاري الاتصال بالسحابة...");
+        forceSyncNow();
+      } else {
+        setSyncBadge("حساب منفصل • وضع محلي (" + OWNER_TAG + ")");
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function genId() {
+      return "id_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
+    }
 
     function makeEmptyAcc() {
-      return { subs: [], exps: [], rate: 15000, updatedAt: 0 };
+      return { owner: OWNER_TAG, subs: [], exps: [], rate: 15000, updatedAt: 0 };
     }
 
     var globalState = {
+      owner: OWNER_TAG,
       users: [
         { email: SUPER_EM, password: SUPER_PW, role: "superadmin" },
         { email: "odai@gmail.com", password: "1234", role: "limited" }
@@ -480,6 +525,34 @@
       return String(email || "").trim().toLowerCase();
     }
 
+    function normalizeSubs(subs) {
+      if (!Array.isArray(subs)) return [];
+      return subs.map(function(s) {
+        return {
+          id: s && s.id ? String(s.id) : genId(),
+          name: s && s.name ? String(s.name) : "",
+          phone: s && s.phone ? String(s.phone) : "",
+          currency: s && s.currency === "USD" ? "USD" : "SYP",
+          fee: Number(s && s.fee) || 0,
+          paid: Number(s && s.paid) || 0,
+          mb: Number(s && s.mb) || 0,
+          mbPrice: Number(s && s.mbPrice) || 0
+        };
+      });
+    }
+
+    function normalizeExps(exps) {
+      if (!Array.isArray(exps)) return [];
+      return exps.map(function(x) {
+        return {
+          id: x && x.id ? String(x.id) : genId(),
+          title: x && x.title ? String(x.title) : "",
+          currency: x && x.currency === "USD" ? "USD" : "SYP",
+          amount: Number(x && x.amount) || 0
+        };
+      });
+    }
+
     function getAcc(email) {
       var k = accKey(email);
       if (!k) return makeEmptyAcc();
@@ -487,8 +560,9 @@
         globalState.accounts[k] = makeEmptyAcc();
       }
       var a = globalState.accounts[k];
-      if (!Array.isArray(a.subs)) a.subs = [];
-      if (!Array.isArray(a.exps)) a.exps = [];
+      a.owner = OWNER_TAG;
+      a.subs = normalizeSubs(a.subs);
+      a.exps = normalizeExps(a.exps);
       if (!(Number(a.rate) > 0)) a.rate = 15000;
       if (typeof a.updatedAt !== "number") a.updatedAt = 0;
       return a;
@@ -536,7 +610,7 @@
       var html = '<option value="">-- اختر حساباً محفوظاً --</option>';
       knownLogins.forEach(function(item) {
         var isSel = selectedEmail && accKey(item.email) === accKey(selectedEmail);
-        html += '<option value="' + item.email + '"' + (isSel ? " selected" : "") + '>' + item.email + '</option>';
+        html += '<option value="' + escapeHtml(item.email) + '"' + (isSel ? " selected" : "") + '>' + escapeHtml(item.email) + '</option>';
       });
       sel.innerHTML = html;
     }
@@ -568,7 +642,7 @@
     (function loadAllDataSafely() {
       var hasV2Accs = false;
       try {
-        var rawV2 = localStorage.getItem(V2_STORE_KEY);
+        var rawV2 = localStorage.getItem(V2_STORE_KEY) || localStorage.getItem("shami_multi_acc_v2");
         if (rawV2) {
           var pV2 = JSON.parse(rawV2);
           if (pV2 && Array.isArray(pV2.users) && pV2.users.length) globalState.users = pV2.users;
@@ -593,8 +667,8 @@
           }
           var superAcc = getAcc(SUPER_EM);
           if (!hasV2Accs || (superAcc.subs.length === 0 && superAcc.exps.length === 0)) {
-            if (Array.isArray(pOld.subs)) superAcc.subs = pOld.subs;
-            if (Array.isArray(pOld.exps)) superAcc.exps = pOld.exps;
+            if (Array.isArray(pOld.subs)) superAcc.subs = normalizeSubs(pOld.subs);
+            if (Array.isArray(pOld.exps)) superAcc.exps = normalizeExps(pOld.exps);
             if (Number(pOld.rate) > 0) superAcc.rate = Number(pOld.rate);
             superAcc.updatedAt = Date.now();
           }
@@ -637,23 +711,24 @@
               rate: cur.rate
             }));
           }
-          if (!skipCloud && String(CLOUD_DB_URL || "").trim()) {
+          if (!skipCloud && getCloudUrl()) {
             pushCloud(accKey(activeUser.email), cur);
             if (usersChanged) pushUsersToCloud();
           }
-        } else if (!skipCloud && usersChanged && String(CLOUD_DB_URL || "").trim()) {
+        } else if (!skipCloud && usersChanged && getCloudUrl()) {
           pushUsersToCloud();
         }
       } catch (e) {}
     }
 
     function pushUsersToCloud() {
-      var base = String(CLOUD_DB_URL || "").trim().replace(/\/+$/, "");
+      var base = getCloudUrl();
       if (!base) return;
-      fetch(base + "/shami_users_directory.json", {
+      fetch(base + "/shami_users_directory_" + OWNER_TAG + ".json", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          owner: OWNER_TAG,
           users: globalState.users,
           updatedAt: globalState.usersUpdatedAt || Date.now()
         })
@@ -661,12 +736,12 @@
     }
 
     function pullUsersFromCloud(callback) {
-      var base = String(CLOUD_DB_URL || "").trim().replace(/\/+$/, "");
+      var base = getCloudUrl();
       if (!base) {
         if (callback) callback();
         return;
       }
-      fetch(base + "/shami_users_directory.json")
+      fetch(base + "/shami_users_directory_" + OWNER_TAG + ".json")
         .then(function(r) { return r.ok ? r.json() : null; })
         .then(function(data) {
           if (data && Array.isArray(data.users) && data.users.length) {
@@ -694,33 +769,33 @@
     }
 
     function pushCloud(email, accObj) {
-      var base = String(CLOUD_DB_URL || "").trim().replace(/\/+$/, "");
+      var base = getCloudUrl();
       if (!base) return;
       var key = encodeURIComponent(accKey(email)).replace(/\./g, "%2E");
-      fetch(base + "/shami_accounts/" + key + ".json", {
+      fetch(base + "/shami_accounts_" + OWNER_TAG + "/" + key + ".json", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(accObj)
       }).then(function(res) {
         if (!res.ok) throw new Error("sync");
-        setSyncBadge("مزامنة سحابية نشطة");
+        setSyncBadge("مزامنة سحابية نشطة (" + OWNER_TAG + ")");
       }).catch(function() {
-        setSyncBadge("حفظ محلي نشط");
+        setSyncBadge("حفظ محلي نشط (" + OWNER_TAG + ")");
       });
     }
 
     function pullCloud(email, forceUpdate) {
-      var base = String(CLOUD_DB_URL || "").trim().replace(/\/+$/, "");
+      var base = getCloudUrl();
       if (!base || !email) return;
       var key = encodeURIComponent(accKey(email)).replace(/\./g, "%2E");
-      fetch(base + "/shami_accounts/" + key + ".json")
+      fetch(base + "/shami_accounts_" + OWNER_TAG + "/" + key + ".json")
         .then(function(r) {
           if (!r.ok) throw new Error("pull");
           return r.json();
         })
         .then(function(rem) {
           if (!rem || typeof rem !== "object") {
-            setSyncBadge("مزامنة سحابية نشطة");
+            setSyncBadge("مزامنة سحابية نشطة (" + OWNER_TAG + ")");
             return;
           }
           var loc = getAcc(email);
@@ -728,8 +803,9 @@
           var lTime = Number(loc.updatedAt) || 0;
           if (forceUpdate || rTime > lTime) {
             globalState.accounts[accKey(email)] = {
-              subs: Array.isArray(rem.subs) ? rem.subs : [],
-              exps: Array.isArray(rem.exps) ? rem.exps : [],
+              owner: OWNER_TAG,
+              subs: normalizeSubs(rem.subs),
+              exps: normalizeExps(rem.exps),
               rate: Number(rem.rate) > 0 ? Number(rem.rate) : 15000,
               updatedAt: rTime || Date.now()
             };
@@ -741,15 +817,15 @@
           } else if (lTime > rTime) {
             pushCloud(email, loc);
           }
-          setSyncBadge("مزامنة سحابية نشطة");
+          setSyncBadge("مزامنة سحابية نشطة (" + OWNER_TAG + ")");
         })
         .catch(function() {});
     }
 
     function forceSyncNow() {
       if (!activeUser) return;
-      if (!String(CLOUD_DB_URL || "").trim()) {
-        alert("للمزامنة بين اللابتوب والهاتف، ضع رابط Firebase Realtime Database في CLOUD_DB_URL داخل الكود.");
+      if (!getCloudUrl()) {
+        configureCloudUrl();
         return;
       }
       saveState(false, true);
@@ -795,7 +871,7 @@
     });
 
     setInterval(function() {
-      if (activeUser && String(CLOUD_DB_URL || "").trim()) {
+      if (activeUser && getCloudUrl()) {
         pullUsersFromCloud();
         pullCloud(accKey(activeUser.email), false);
       }
@@ -804,6 +880,7 @@
     function exportBackup() {
       saveState(true, false);
       var blob = new Blob([JSON.stringify({
+        owner: OWNER_TAG,
         users: globalState.users,
         accounts: globalState.accounts,
         currentAccount: activeUser ? accKey(activeUser.email) : SUPER_EM
@@ -811,7 +888,7 @@
       var url = URL.createObjectURL(blob);
       var a = document.createElement("a");
       a.href = url;
-      a.download = "shami-backup.json";
+      a.download = "shami-" + OWNER_TAG + "-backup.json";
       a.click();
       URL.revokeObjectURL(url);
     }
@@ -829,8 +906,9 @@
           } else if (parsed && Array.isArray(parsed.subs) && Array.isArray(parsed.exps)) {
             var k = activeUser ? accKey(activeUser.email) : SUPER_EM;
             globalState.accounts[k] = {
-              subs: parsed.subs,
-              exps: parsed.exps,
+              owner: OWNER_TAG,
+              subs: normalizeSubs(parsed.subs),
+              exps: normalizeExps(parsed.exps),
               rate: Number(parsed.rate) > 0 ? Number(parsed.rate) : 15000,
               updatedAt: Date.now()
             };
@@ -898,7 +976,7 @@
         return;
       }
 
-      if (String(CLOUD_DB_URL || "").trim()) {
+      if (getCloudUrl()) {
         errBox.textContent = "جاري التحقق من الحساب...";
         pullUsersFromCloud(function() {
           checkAndFinishLogin(em, pw);
@@ -934,10 +1012,10 @@
       document.getElementById("limNote").style.display = isLimited ? "block" : "none";
       drawAccs();
       drawAll();
-      if (String(CLOUD_DB_URL || "").trim()) {
+      if (getCloudUrl()) {
         pullCloud(accKey(u.email), false);
       } else {
-        setSyncBadge("حساب منفصل • وضع محلي");
+        setSyncBadge("حساب منفصل • وضع محلي (" + OWNER_TAG + ")");
       }
     }
 
@@ -982,12 +1060,17 @@
       return cur === "USD" ? x.toFixed(2) + " USD" : Math.round(x).toLocaleString("en-US") + " SYP";
     }
 
+    function findSubIndexById(subs, id) {
+      return subs.findIndex(function(item) { return String(item.id) === String(id); });
+    }
+
     function addSubItem() {
       if (!activeUser) return;
       var nm = document.getElementById("sName").value.trim();
       var ph = document.getElementById("sPhone").value.trim();
       if (!nm || !ph) return;
       getAcc(activeUser.email).subs.push({
+        id: genId(),
         name: nm,
         phone: ph,
         currency: document.getElementById("sCur").value,
@@ -1006,10 +1089,12 @@
       drawAll();
     }
 
-    function editSubItem(i) {
+    function editSubItem(id) {
       if (!activeUser) return;
-      var s = getAcc(activeUser.email).subs[i];
-      if (!s) return;
+      var subs = getAcc(activeUser.email).subs;
+      var idx = findSubIndexById(subs, id);
+      if (idx < 0) return;
+      var s = subs[idx];
       var newPaid = prompt("تعديل المدفوع (" + s.currency + "):", s.paid || 0);
       if (newPaid === null) return;
       var newMb = prompt("تعديل العداد / الميغا المسحوبة:", s.mb || 0);
@@ -1023,20 +1108,32 @@
       drawAll();
     }
 
-    function delSubItem(i) {
+    function delSubItem(id) {
       if (!activeUser) return;
-      getAcc(activeUser.email).subs.splice(i, 1);
+      var subs = getAcc(activeUser.email).subs;
+      var idx = findSubIndexById(subs, id);
+      if (idx < 0) return;
+      subs.splice(idx, 1);
       saveState(false, false);
       drawAll();
     }
 
-    function waSubItem(i) {
-      var s = getAcc(activeUser.email).subs[i];
-      if (!s) return;
+    function waSubItem(id) {
+      if (!activeUser) return;
+      var subs = getAcc(activeUser.email).subs;
+      var idx = findSubIndexById(subs, id);
+      if (idx < 0) return;
+      var s = subs[idx];
       var debt = Math.max(0, (Number(s.fee) || 0) - (Number(s.paid) || 0));
       var cost = (Number(s.mb) || 0) * (Number(s.mbPrice) || 0);
       var ph = String(s.phone || "").replace(/\D/g, "");
-      var txt = "مرحباً " + s.name + "، الاستهلاك: " + s.mb + " ميغا (سعر الميغا: " + fmtNum(s.mbPrice, s.currency) + "، قيمة الاستهلاك: " + fmtNum(cost, s.currency) + ")، المتبقي: " + fmtNum(debt, s.currency) + ".";
+      var txt =
+        "مرحباً " + s.name + "\n" +
+        "الاستهلاك: " + (s.mb || 0) + " ميغا (سعر الميغا: " + fmtNum(s.mbPrice, s.currency) + "، قيمة الاستهلاك: " + fmtNum(cost, s.currency) + ")\n" +
+        "المتبقي / الدين: " + fmtNum(debt, s.currency) + "\n\n" +
+        "للدفع عبر شام كاش (" + SHAMCASH_NAME + "):\n" +
+        "الرمز: " + SHAMCASH_CODE + "\n" +
+        "رابط الباركود للدفع: " + SHAMCASH_QR_URL;
       window.open("https://wa.me/" + ph + "?text=" + encodeURIComponent(txt), "_blank");
     }
 
@@ -1045,6 +1142,7 @@
       var ti = document.getElementById("eTitle").value.trim();
       if (!ti) return;
       getAcc(activeUser.email).exps.push({
+        id: genId(),
         title: ti,
         currency: document.getElementById("eCur").value,
         amount: Number(document.getElementById("eAmt").value) || 0
@@ -1107,7 +1205,7 @@
         if (!isSu && accKey(u.email) !== accKey(activeUser.email)) return;
         var fixed = accKey(u.email) === SUPER_EM;
         var rlAr = u.role === "superadmin" ? "سوبر أدمن" : (u.role === "admin" ? "أدمن" : "محدود الاستخدام");
-        var pwTxt = isSu ? u.password : "••••••••";
+        var pwTxt = isSu ? escapeHtml(u.password) : "••••••••";
         var sel = (isSu && !fixed)
           ? '<select onchange="chgRole(' + i + ', this.value)">' +
               '<option value="limited"' + (u.role === "limited" ? " selected" : "") + '>محدود الاستخدام</option>' +
@@ -1116,7 +1214,7 @@
             '</select>'
           : "ممنوع / ثابت";
         var btn = (!fixed && canDel) ? '<button type="button" class="btn-danger" onclick="delAccItem(' + i + ')">حذف</button>' : "ممنوع / ثابت";
-        tb.innerHTML += "<tr><td>" + u.email + "</td><td>" + pwTxt + "</td><td>" + rlAr + "</td><td>" + sel + "</td><td>" + btn + "</td></tr>";
+        tb.innerHTML += "<tr><td>" + escapeHtml(u.email) + "</td><td>" + pwTxt + "</td><td>" + rlAr + "</td><td>" + sel + "</td><td>" + btn + "</td></tr>";
       });
     }
 
@@ -1128,22 +1226,23 @@
       var tb = document.getElementById("subRows");
       tb.innerHTML = "";
 
-      acc.subs.forEach(function(s, i) {
+      acc.subs.forEach(function(s) {
         var debt = Math.max(0, (Number(s.fee) || 0) - (Number(s.paid) || 0));
         if (s.currency === "USD") { incU += Number(s.paid) || 0; debU += debt; }
         else { incS += Number(s.paid) || 0; debS += debt; }
 
         if (q && String(s.name).toLowerCase().indexOf(q) === -1 && String(s.phone).toLowerCase().indexOf(q) === -1) return;
         var cost = (Number(s.mb) || 0) * (Number(s.mbPrice) || 0);
+        var safeId = encodeURIComponent(String(s.id));
         tb.innerHTML +=
           "<tr>" +
-            "<td>" + s.name + "</td><td>" + s.phone + "</td><td>" + s.currency + "</td>" +
+            "<td>" + escapeHtml(s.name) + "</td><td>" + escapeHtml(s.phone) + "</td><td>" + escapeHtml(s.currency) + "</td>" +
             "<td>" + fmtNum(s.fee, s.currency) + "</td><td>" + fmtNum(s.paid, s.currency) + "</td>" +
             "<td>" + (s.mb || 0) + " ميغا</td><td>" + fmtNum(s.mbPrice || 0, s.currency) + "</td>" +
             "<td>" + fmtNum(cost, s.currency) + "</td><td>" + fmtNum(debt, s.currency) + "</td>" +
-            '<td><button type="button" class="btn-edit" onclick="editSubItem(' + i + ')">تعديل</button> ' +
-            '<button type="button" class="btn-wa" onclick="waSubItem(' + i + ')">واتساب</button> ' +
-            '<button type="button" class="btn-danger" onclick="delSubItem(' + i + ')">حذف</button></td>' +
+            '<td><button type="button" class="btn-edit" onclick="editSubItem(decodeURIComponent(\'' + safeId + '\'))">تعديل</button> ' +
+            '<button type="button" class="btn-wa" onclick="waSubItem(decodeURIComponent(\'' + safeId + '\'))">واتساب</button> ' +
+            '<button type="button" class="btn-danger" onclick="delSubItem(decodeURIComponent(\'' + safeId + '\'))">حذف</button></td>' +
           "</tr>";
       });
 
@@ -1152,7 +1251,7 @@
       acc.exps.forEach(function(x, i) {
         if (x.currency === "USD") expU += Number(x.amount) || 0;
         else expS += Number(x.amount) || 0;
-        etb.innerHTML += "<tr><td>" + x.title + "</td><td>" + x.currency + "</td><td>" + fmtNum(x.amount, x.currency) + '</td><td><button type="button" class="btn-danger" onclick="delExpItem(' + i + ')">حذف</button></td></tr>';
+        etb.innerHTML += "<tr><td>" + escapeHtml(x.title) + "</td><td>" + escapeHtml(x.currency) + "</td><td>" + fmtNum(x.amount, x.currency) + '</td><td><button type="button" class="btn-danger" onclick="delExpItem(' + i + ')">حذف</button></td></tr>';
       });
 
       var proS = incS - expS;
