@@ -16,6 +16,7 @@
       --teal: #0d9488;
       --green: #15803d;
       --red: #dc2626;
+      --amber: #d97706;
       --slate: #334155;
     }
     * { box-sizing: border-box; font-family: "Segoe UI", Tahoma, Arial, sans-serif; }
@@ -27,7 +28,7 @@
       line-height: 1.65;
       min-height: 100vh;
     }
-    .container { max-width: 1200px; margin: 0 auto; }
+    .container { max-width: 1320px; margin: 0 auto; }
 
     .lock-wrap {
       width: 100%;
@@ -164,13 +165,13 @@
     .card-head h2 { margin: 0; font-size: 17px; font-weight: 800; }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
       gap: 12px;
       align-items: end;
     }
     .summary-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 14px;
       margin-top: 14px;
     }
@@ -184,6 +185,7 @@
     .stat-deb { background: #fff7ed; border-color: #fed7aa; color: #7c2d12; }
     .stat-exp { background: #fef2f2; border-color: #fecaca; color: #7f1d1d; }
     .stat-pro { background: #eff6ff; border-color: #bfdbfe; color: #1e3a8a; }
+    .stat-alert { background: #fefce8; border-color: #fde047; color: #713f12; }
     .stat-label { font-size: 13px; font-weight: 700; opacity: 0.9; }
     .stat-num { font-size: 16px; font-weight: 800; margin-top: 5px; }
     .stat-merged { font-size: 13px; font-weight: 800; margin-top: 7px; padding-top: 7px; border-top: 1px dashed rgba(0,0,0,0.18); }
@@ -228,15 +230,28 @@
     .btn-light { background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.25); height: 36px; }
     .btn-logout { background: rgba(220,38,38,0.88); color: #fff; border: 1px solid rgba(255,255,255,0.25); height: 36px; }
     .btn-edit { background: #2563eb; color: #fff; padding: 6px 10px; font-size: 12px; }
+    .btn-renew { background: #0d9488; color: #fff; padding: 6px 10px; font-size: 12px; }
     .btn-danger { background: var(--red); color: #fff; padding: 6px 10px; font-size: 12px; }
     .btn-wa { background: #059669; color: #fff; padding: 6px 10px; font-size: 12px; }
 
     .table-wrap { overflow-x: auto; margin-top: 12px; border-radius: 12px; border: 1px solid #e2e8f0; }
     table { width: 100%; border-collapse: collapse; background: #fff; }
-    th, td { padding: 10px 12px; text-align: right; border-bottom: 1px solid #eef2f7; font-size: 13px; white-space: nowrap; }
+    th, td { padding: 10px 11px; text-align: right; border-bottom: 1px solid #eef2f7; font-size: 12.8px; white-space: nowrap; }
     th { background: #f8fafc; color: #334155; font-weight: 800; }
     tr:last-child td { border-bottom: none; }
     tr:hover td { background: #f8fafc; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+    }
+    .b-ok { background: #dcfce7; color: #166534; }
+    .b-soon { background: #fef3c7; color: #92400e; }
+    .b-exp { background: #fee2e2; color: #991b1b; }
+    .sub-time { font-size: 11.5px; color: var(--muted); display: block; margin-top: 2px; }
 
     .banner {
       background: #fffbeb;
@@ -250,6 +265,78 @@
     }
     .msg-err { color: var(--red); font-size: 13px; font-weight: 700; margin-top: 10px; text-align: center; min-height: 20px; }
     .msg-ok { color: var(--green); font-size: 13px; font-weight: 700; margin-top: 8px; }
+
+    /* نافذة التعديل المتطورة */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.58);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 999;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 680px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: #fff;
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 25px 60px rgba(15, 23, 42, 0.28);
+      border: 1px solid #dbe3ee;
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .modal-head h3 { margin: 0; font-size: 18px; font-weight: 800; }
+    .modal-close {
+      background: #f1f5f9;
+      color: #334155;
+      padding: 6px 12px;
+      border-radius: 9px;
+      font-size: 13px;
+    }
+    .modal-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+    }
+    .modal-info-bar {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-top: 14px;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid #e2e8f0;
+    }
+    .filter-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: end;
+    }
+    .filter-row .field { flex: 1 1 220px; }
+    .filter-row select { max-width: 220px; }
   </style>
 </head>
 <body>
@@ -292,7 +379,7 @@
     <header class="topbar">
       <div>
         <h1>نظام اشتراكات شبكة الشامي — odai</h1>
-        <p>المبرمج عدي الشامي — إدارة المستخدمين، المصاريف، العملات (SYP / USD)، والنسخ الاحتياطي</p>
+        <p>المبرمج عدي الشامي — إدارة المستخدمين، تواريخ البدء والتجديد، المصاريف، العملات (SYP / USD)، والنسخ الاحتياطي</p>
       </div>
       <div class="topbar-actions">
         <span id="whoBadge" class="user-chip">-</span>
@@ -308,13 +395,13 @@
     </header>
 
     <div id="limNote" class="banner" style="display:none;">
-      صلاحيات حساب محدود الاستخدام: يمكنك إضافة مستخدم جديد وإضافة مصاريف ومشاهدة المبالغ والبحث وإرسال واتساب (بدون تغيير صلاحيات الحسابات أو حذفها).
+      صلاحيات حساب محدود الاستخدام: يمكنك إضافة مستخدم جديد وتعديل البيانات والتواريخ وإضافة مصاريف ومشاهدة المبالغ والبحث وإرسال واتساب (بدون تغيير صلاحيات الحسابات أو حذفها).
     </div>
 
     <!-- الملخص وسعر الصرف -->
     <section class="card">
       <div class="card-head">
-        <h2>ملخص الحسابات وسعر الصرف</h2>
+        <h2>ملخص الحسابات وسعر الصرف وحالة الاشتراكات</h2>
         <span id="mergeTxt" class="msg-ok" style="margin:0;">الوضع الحالي: مفصول (كل عملة لحالها)</span>
       </div>
       <div class="grid">
@@ -360,6 +447,11 @@
           <div class="stat-num" id="mProU">0.00 USD</div>
           <div class="stat-merged" id="mProM" style="display:none;"></div>
         </div>
+        <div class="stat stat-alert">
+          <div class="stat-label">حالة الاشتراكات</div>
+          <div class="stat-num" id="mSubsCount">0 مشترك</div>
+          <div class="stat-num" id="mSubsDue" style="font-size:13.5px;">0 منتهي • 0 قريب</div>
+        </div>
       </div>
     </section>
 
@@ -379,6 +471,8 @@
         <div class="field"><label for="sPaid">المدفوع</label><input type="number" id="sPaid" value="0" min="0" step="any"></div>
         <div class="field"><label for="sMb">كم ميغا ساحب</label><input type="number" id="sMb" value="0" min="0" step="any"></div>
         <div class="field"><label for="sMbPrice">سعر الميغا</label><input type="number" id="sMbPrice" value="0" min="0" step="any"></div>
+        <div class="field"><label for="sStartDate">تاريخ البدء</label><input type="date" id="sStartDate"></div>
+        <div class="field"><label for="sRenewDate">تاريخ التجديد</label><input type="date" id="sRenewDate"></div>
         <button type="button" class="btn-primary" onclick="addSubItem()">إضافة مستخدم</button>
       </div>
     </section>
@@ -386,18 +480,30 @@
     <!-- قائمة المستخدمين -->
     <section class="card">
       <div class="card-head">
-        <h2>قائمة المستخدمين وتعديل العدادات والبحث</h2>
+        <h2>قائمة المستخدمين وتعديل البيانات والتواريخ والبحث</h2>
       </div>
-      <div class="field">
-        <label for="qBox">بحث بالاسم أو رقم الهاتف</label>
-        <input type="text" id="qBox" placeholder="اكتب اسم أو رقم للبحث..." oninput="drawAll()">
+      <div class="filter-row">
+        <div class="field">
+          <label for="qBox">بحث بالاسم أو رقم الهاتف</label>
+          <input type="text" id="qBox" placeholder="اكتب اسم أو رقم للبحث..." oninput="drawAll()">
+        </div>
+        <div class="field">
+          <label for="statusFilter">تصفية حسب الموعد</label>
+          <select id="statusFilter" onchange="drawAll()">
+            <option value="all">الكل</option>
+            <option value="active">ساري</option>
+            <option value="soon">ينتهي خلال 3 أيام</option>
+            <option value="expired">منتهي / متأخر</option>
+          </select>
+        </div>
       </div>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
               <th>الاسم</th><th>الهاتف</th><th>العملة</th><th>الاشتراك</th><th>المدفوع</th>
-              <th>المسحوب</th><th>سعر الميغا</th><th>الاستهلاك</th><th>الدين</th><th>إجراء</th>
+              <th>المسحوب</th><th>الاستهلاك</th><th>الدين</th>
+              <th>تاريخ البدء وكم صار عليه</th><th>تاريخ التجديد والحالة</th><th>إجراء</th>
             </tr>
           </thead>
           <tbody id="subRows"></tbody>
@@ -451,6 +557,39 @@
     </section>
   </div>
 
+  <!-- نافذة تعديل المشترك -->
+  <div id="editModal" class="modal-backdrop" onclick="if(event.target===this)closeEditModal()">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>تعديل بيانات وتواريخ المشترك</h3>
+        <button type="button" class="modal-close" onclick="closeEditModal()">إغلاق ✕</button>
+      </div>
+      <input type="hidden" id="edId">
+      <div class="modal-grid">
+        <div class="field"><label for="edName">الاسم</label><input type="text" id="edName"></div>
+        <div class="field"><label for="edPhone">الهاتف (واتساب)</label><input type="text" id="edPhone"></div>
+        <div class="field">
+          <label for="edCur">العملة</label>
+          <select id="edCur"><option value="SYP">SYP</option><option value="USD">USD</option></select>
+        </div>
+        <div class="field"><label for="edFee">الاشتراك</label><input type="number" id="edFee" min="0" step="any"></div>
+        <div class="field"><label for="edPaid">المدفوع</label><input type="number" id="edPaid" min="0" step="any"></div>
+        <div class="field"><label for="edMb">العداد / الميغا المسحوبة</label><input type="number" id="edMb" min="0" step="any"></div>
+        <div class="field"><label for="edMbPrice">سعر الميغا</label><input type="number" id="edMbPrice" min="0" step="any"></div>
+        <div class="field"><label for="edStartDate">تاريخ البدء</label><input type="date" id="edStartDate" oninput="updateModalPreview()"></div>
+        <div class="field"><label for="edRenewDate">تاريخ التجديد</label><input type="date" id="edRenewDate" oninput="updateModalPreview()"></div>
+      </div>
+
+      <div id="edPreviewBar" class="modal-info-bar"></div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-teal" onclick="renewSubFromModal(30)">تجديد +30 يوم من اليوم</button>
+        <button type="button" class="btn-slate" onclick="closeEditModal()">إلغاء</button>
+        <button type="button" class="btn-primary" onclick="saveEditModal()">حفظ التعديلات</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     var OWNER_TAG = "odai";
     var SUPER_EM = "odai2004@gmail.com";
@@ -470,6 +609,98 @@
       var savedCloud = localStorage.getItem(CLOUD_URL_KEY);
       if (savedCloud) CLOUD_DB_URL = savedCloud.trim();
     } catch (e) {}
+
+    function getTodayISO(offsetDays) {
+      var d = new Date();
+      d.setHours(0, 0, 0, 0);
+      if (offsetDays) d.setDate(d.getDate() + Number(offsetDays));
+      var y = d.getFullYear();
+      var m = String(d.getMonth() + 1).padStart(2, "0");
+      var day = String(d.getDate()).padStart(2, "0");
+      return y + "-" + m + "-" + day;
+    }
+
+    function parseDateLocal(isoStr) {
+      if (!isoStr || typeof isoStr !== "string") return null;
+      var parts = isoStr.trim().split("-");
+      if (parts.length !== 3) return null;
+      var y = Number(parts[0]), m = Number(parts[1]), d = Number(parts[2]);
+      if (!y || !m || !d) return null;
+      var dt = new Date(y, m - 1, d);
+      dt.setHours(0, 0, 0, 0);
+      return isNaN(dt.getTime()) ? null : dt;
+    }
+
+    function daysDiffFromToday(isoStr) {
+      var dt = parseDateLocal(isoStr);
+      if (!dt) return null;
+      var today = new Date();
+      today.setHours(0, 0, 0, 0);
+      return Math.round((today.getTime() - dt.getTime()) / 86400000);
+    }
+
+    function formatDurationElapsed(daysElapsed) {
+      if (daysElapsed === null || daysElapsed === undefined) return "غير محدد";
+      if (daysElapsed < 0) return "يبدأ بعد " + Math.abs(daysElapsed) + " يوم";
+      if (daysElapsed === 0) return "بدأ اليوم";
+      if (daysElapsed === 1) return "صار له يوم واحد";
+      if (daysElapsed === 2) return "صار له يومان";
+      if (daysElapsed >= 3 && daysElapsed <= 10) return "صار له " + daysElapsed + " أيام";
+      if (daysElapsed >= 30) {
+        var months = Math.floor(daysElapsed / 30);
+        var rem = daysElapsed % 30;
+        return "صار له " + daysElapsed + " يوم" + (months > 0 ? " (" + months + " شهر" + (rem ? " و" + rem + "ي" : "") + ")" : "");
+      }
+      return "صار له " + daysElapsed + " يوماً";
+    }
+
+    function getRenewalInfo(renewISO) {
+      var dt = parseDateLocal(renewISO);
+      if (!dt) {
+        return { code: "active", label: "بدون موعد", sub: "لم يحدد تاريخ تجديد", badgeClass: "b-ok" };
+      }
+      var elapsedSinceRenew = daysDiffFromToday(renewISO); // موجب يعني تجاوز موعد التجديد
+      var daysLeft = -elapsedSinceRenew; // موجب يعني متبقي للتجديد
+
+      if (daysLeft < 0) {
+        var lateDays = Math.abs(daysLeft);
+        return {
+          code: "expired",
+          label: "منتهي (" + lateDays + "ي)",
+          sub: "متأخر منذ " + lateDays + " يوم",
+          badgeClass: "b-exp"
+        };
+      }
+      if (daysLeft === 0) {
+        return {
+          code: "soon",
+          label: "ينتهي اليوم",
+          sub: "موعد التجديد اليوم",
+          badgeClass: "b-soon"
+        };
+      }
+      if (daysLeft <= 3) {
+        return {
+          code: "soon",
+          label: "باقي " + daysLeft + "ي",
+          sub: "ينتهي خلال " + daysLeft + " أيام",
+          badgeClass: "b-soon"
+        };
+      }
+      return {
+        code: "active",
+        label: "ساري (باقي " + daysLeft + "ي)",
+        sub: "متبقي " + daysLeft + " يوم للتجديد",
+        badgeClass: "b-ok"
+      };
+    }
+
+    function initDefaultNewSubDates() {
+      var sEl = document.getElementById("sStartDate");
+      var rEl = document.getElementById("sRenewDate");
+      if (sEl && !sEl.value) sEl.value = getTodayISO(0);
+      if (rEl && !rEl.value) rEl.value = getTodayISO(30);
+    }
 
     function getCloudUrl() {
       return String(CLOUD_DB_URL || "").trim().replace(/\/+$/, "");
@@ -536,7 +767,9 @@
           fee: Number(s && s.fee) || 0,
           paid: Number(s && s.paid) || 0,
           mb: Number(s && s.mb) || 0,
-          mbPrice: Number(s && s.mbPrice) || 0
+          mbPrice: Number(s && s.mbPrice) || 0,
+          startDate: s && s.startDate ? String(s.startDate) : getTodayISO(0),
+          renewDate: s && s.renewDate ? String(s.renewDate) : getTodayISO(30)
         };
       });
     }
@@ -685,6 +918,7 @@
       getAcc("odai@gmail.com");
       loadKnownLogins();
       renderSavedAccountsBox("");
+      initDefaultNewSubDates();
       pullUsersFromCloud();
     })();
 
@@ -851,6 +1085,8 @@
       if (e.key === "F5") {
         e.preventDefault();
         refreshPageNow();
+      } else if (e.key === "Escape") {
+        closeEditModal();
       }
     });
 
@@ -1007,6 +1243,7 @@
       document.getElementById("lockScreen").style.display = "none";
       document.getElementById("appScreen").style.display = "block";
       document.getElementById("errBox").textContent = "";
+      initDefaultNewSubDates();
 
       var isLimited = (u.role === "limited");
       document.getElementById("limNote").style.display = isLimited ? "block" : "none";
@@ -1069,6 +1306,8 @@
       var nm = document.getElementById("sName").value.trim();
       var ph = document.getElementById("sPhone").value.trim();
       if (!nm || !ph) return;
+      var startVal = document.getElementById("sStartDate").value || getTodayISO(0);
+      var renewVal = document.getElementById("sRenewDate").value || getTodayISO(30);
       getAcc(activeUser.email).subs.push({
         id: genId(),
         name: nm,
@@ -1077,7 +1316,9 @@
         fee: Number(document.getElementById("sFee").value) || 0,
         paid: Number(document.getElementById("sPaid").value) || 0,
         mb: Number(document.getElementById("sMb").value) || 0,
-        mbPrice: Number(document.getElementById("sMbPrice").value) || 0
+        mbPrice: Number(document.getElementById("sMbPrice").value) || 0,
+        startDate: startVal,
+        renewDate: renewVal
       });
       saveState(false, false);
       document.getElementById("sName").value = "";
@@ -1086,24 +1327,90 @@
       document.getElementById("sPaid").value = "0";
       document.getElementById("sMb").value = "0";
       document.getElementById("sMbPrice").value = "0";
+      document.getElementById("sStartDate").value = getTodayISO(0);
+      document.getElementById("sRenewDate").value = getTodayISO(30);
       drawAll();
     }
 
-    function editSubItem(id) {
+    function openEditModal(id) {
       if (!activeUser) return;
       var subs = getAcc(activeUser.email).subs;
       var idx = findSubIndexById(subs, id);
       if (idx < 0) return;
       var s = subs[idx];
-      var newPaid = prompt("تعديل المدفوع (" + s.currency + "):", s.paid || 0);
-      if (newPaid === null) return;
-      var newMb = prompt("تعديل العداد / الميغا المسحوبة:", s.mb || 0);
-      if (newMb === null) return;
-      var newFee = prompt("تعديل الاشتراك (" + s.currency + "):", s.fee || 0);
-      if (newFee === null) return;
-      s.paid = Number(newPaid) >= 0 ? Number(newPaid) : (Number(s.paid) || 0);
-      s.mb = Number(newMb) >= 0 ? Number(newMb) : (Number(s.mb) || 0);
-      s.fee = Number(newFee) >= 0 ? Number(newFee) : (Number(s.fee) || 0);
+      document.getElementById("edId").value = s.id;
+      document.getElementById("edName").value = s.name || "";
+      document.getElementById("edPhone").value = s.phone || "";
+      document.getElementById("edCur").value = s.currency === "USD" ? "USD" : "SYP";
+      document.getElementById("edFee").value = Number(s.fee) || 0;
+      document.getElementById("edPaid").value = Number(s.paid) || 0;
+      document.getElementById("edMb").value = Number(s.mb) || 0;
+      document.getElementById("edMbPrice").value = Number(s.mbPrice) || 0;
+      document.getElementById("edStartDate").value = s.startDate || getTodayISO(0);
+      document.getElementById("edRenewDate").value = s.renewDate || getTodayISO(30);
+      updateModalPreview();
+      document.getElementById("editModal").classList.add("open");
+    }
+
+    function closeEditModal() {
+      var m = document.getElementById("editModal");
+      if (m) m.classList.remove("open");
+    }
+
+    function updateModalPreview() {
+      var st = document.getElementById("edStartDate").value;
+      var rn = document.getElementById("edRenewDate").value;
+      var elapsedTxt = formatDurationElapsed(daysDiffFromToday(st));
+      var renInfo = getRenewalInfo(rn);
+      document.getElementById("edPreviewBar").textContent =
+        "مدة الاشتراك: " + elapsedTxt + "  |  حالة التجديد: " + renInfo.label + " (" + renInfo.sub + ")";
+    }
+
+    function renewSubFromModal(daysToAdd) {
+      var today = getTodayISO(0);
+      var nextRen = getTodayISO(daysToAdd || 30);
+      document.getElementById("edStartDate").value = today;
+      document.getElementById("edRenewDate").value = nextRen;
+      updateModalPreview();
+    }
+
+    function saveEditModal() {
+      if (!activeUser) return;
+      var id = document.getElementById("edId").value;
+      var subs = getAcc(activeUser.email).subs;
+      var idx = findSubIndexById(subs, id);
+      if (idx < 0) return;
+
+      var nm = document.getElementById("edName").value.trim();
+      var ph = document.getElementById("edPhone").value.trim();
+      if (!nm || !ph) {
+        alert("يرجى إدخال الاسم ورقم الهاتف.");
+        return;
+      }
+
+      var s = subs[idx];
+      s.name = nm;
+      s.phone = ph;
+      s.currency = document.getElementById("edCur").value === "USD" ? "USD" : "SYP";
+      s.fee = Math.max(0, Number(document.getElementById("edFee").value) || 0);
+      s.paid = Math.max(0, Number(document.getElementById("edPaid").value) || 0);
+      s.mb = Math.max(0, Number(document.getElementById("edMb").value) || 0);
+      s.mbPrice = Math.max(0, Number(document.getElementById("edMbPrice").value) || 0);
+      s.startDate = document.getElementById("edStartDate").value || s.startDate || getTodayISO(0);
+      s.renewDate = document.getElementById("edRenewDate").value || s.renewDate || getTodayISO(30);
+
+      saveState(false, false);
+      closeEditModal();
+      drawAll();
+    }
+
+    function quickRenew30(id) {
+      if (!activeUser) return;
+      var subs = getAcc(activeUser.email).subs;
+      var idx = findSubIndexById(subs, id);
+      if (idx < 0) return;
+      subs[idx].startDate = getTodayISO(0);
+      subs[idx].renewDate = getTodayISO(30);
       saveState(false, false);
       drawAll();
     }
@@ -1126,9 +1433,13 @@
       var s = subs[idx];
       var debt = Math.max(0, (Number(s.fee) || 0) - (Number(s.paid) || 0));
       var cost = (Number(s.mb) || 0) * (Number(s.mbPrice) || 0);
+      var elapsed = formatDurationElapsed(daysDiffFromToday(s.startDate));
+      var ren = getRenewalInfo(s.renewDate);
       var ph = String(s.phone || "").replace(/\D/g, "");
       var txt =
         "مرحباً " + s.name + "\n" +
+        "تاريخ البدء: " + (s.startDate || "-") + " (" + elapsed + ")\n" +
+        "تاريخ التجديد: " + (s.renewDate || "-") + " (" + ren.sub + ")\n" +
         "الاستهلاك: " + (s.mb || 0) + " ميغا (سعر الميغا: " + fmtNum(s.mbPrice, s.currency) + "، قيمة الاستهلاك: " + fmtNum(cost, s.currency) + ")\n" +
         "المتبقي / الدين: " + fmtNum(debt, s.currency) + "\n\n" +
         "للدفع عبر شام كاش (" + SHAMCASH_NAME + "):\n" +
@@ -1222,7 +1533,9 @@
       var acc = getAcc(activeUser ? activeUser.email : SUPER_EM);
       var rate = Number(acc.rate) > 0 ? Number(acc.rate) : 15000;
       var q = String(document.getElementById("qBox").value || "").trim().toLowerCase();
+      var stFilter = document.getElementById("statusFilter").value || "all";
       var incS = 0, incU = 0, debS = 0, debU = 0, expS = 0, expU = 0;
+      var expiredCount = 0, soonCount = 0;
       var tb = document.getElementById("subRows");
       tb.innerHTML = "";
 
@@ -1231,20 +1544,40 @@
         if (s.currency === "USD") { incU += Number(s.paid) || 0; debU += debt; }
         else { incS += Number(s.paid) || 0; debS += debt; }
 
+        var renInfo = getRenewalInfo(s.renewDate);
+        if (renInfo.code === "expired") expiredCount++;
+        else if (renInfo.code === "soon") soonCount++;
+
+        if (stFilter !== "all" && renInfo.code !== stFilter) return;
         if (q && String(s.name).toLowerCase().indexOf(q) === -1 && String(s.phone).toLowerCase().indexOf(q) === -1) return;
+
         var cost = (Number(s.mb) || 0) * (Number(s.mbPrice) || 0);
+        var elapsedTxt = formatDurationElapsed(daysDiffFromToday(s.startDate));
         var safeId = encodeURIComponent(String(s.id));
+
         tb.innerHTML +=
           "<tr>" +
-            "<td>" + escapeHtml(s.name) + "</td><td>" + escapeHtml(s.phone) + "</td><td>" + escapeHtml(s.currency) + "</td>" +
-            "<td>" + fmtNum(s.fee, s.currency) + "</td><td>" + fmtNum(s.paid, s.currency) + "</td>" +
-            "<td>" + (s.mb || 0) + " ميغا</td><td>" + fmtNum(s.mbPrice || 0, s.currency) + "</td>" +
-            "<td>" + fmtNum(cost, s.currency) + "</td><td>" + fmtNum(debt, s.currency) + "</td>" +
-            '<td><button type="button" class="btn-edit" onclick="editSubItem(decodeURIComponent(\'' + safeId + '\'))">تعديل</button> ' +
-            '<button type="button" class="btn-wa" onclick="waSubItem(decodeURIComponent(\'' + safeId + '\'))">واتساب</button> ' +
-            '<button type="button" class="btn-danger" onclick="delSubItem(decodeURIComponent(\'' + safeId + '\'))">حذف</button></td>' +
+            "<td><strong>" + escapeHtml(s.name) + "</strong></td>" +
+            "<td>" + escapeHtml(s.phone) + "</td>" +
+            "<td>" + escapeHtml(s.currency) + "</td>" +
+            "<td>" + fmtNum(s.fee, s.currency) + "</td>" +
+            "<td>" + fmtNum(s.paid, s.currency) + "</td>" +
+            "<td>" + (s.mb || 0) + " ميغا<span class='sub-time'>سعر الميغا: " + fmtNum(s.mbPrice || 0, s.currency) + "</span></td>" +
+            "<td>" + fmtNum(cost, s.currency) + "</td>" +
+            "<td>" + fmtNum(debt, s.currency) + "</td>" +
+            "<td>" + escapeHtml(s.startDate || "-") + "<span class='sub-time'>" + escapeHtml(elapsedTxt) + "</span></td>" +
+            "<td>" + escapeHtml(s.renewDate || "-") + "<span class='sub-time'><span class='badge " + renInfo.badgeClass + "'>" + escapeHtml(renInfo.label) + "</span></span></td>" +
+            '<td>' +
+              '<button type="button" class="btn-edit" onclick="openEditModal(decodeURIComponent(\'' + safeId + '\'))">تعديل</button> ' +
+              '<button type="button" class="btn-renew" title="تجديد 30 يوم من اليوم" onclick="quickRenew30(decodeURIComponent(\'' + safeId + '\'))">+30ي</button> ' +
+              '<button type="button" class="btn-wa" onclick="waSubItem(decodeURIComponent(\'' + safeId + '\'))">واتساب</button> ' +
+              '<button type="button" class="btn-danger" onclick="delSubItem(decodeURIComponent(\'' + safeId + '\'))">حذف</button>' +
+            '</td>' +
           "</tr>";
       });
+
+      document.getElementById("mSubsCount").textContent = acc.subs.length + " مشترك";
+      document.getElementById("mSubsDue").textContent = expiredCount + " منتهي • " + soonCount + " ينتهي قريباً";
 
       var etb = document.getElementById("expRows");
       etb.innerHTML = "";
