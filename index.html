@@ -465,31 +465,39 @@
     var SHAMCASH_CODE = "5397f7d048210256d22d3f8080ad6bac";
     var SHAMCASH_QR_URL = "https://1odai20042007-lqtm.github.io/alshami/shamcash.jpg";
 
+    var activeUser = null;
+    var mergeCurMode = null;
+    var knownLogins = [];
+
+    var globalState = {
+      owner: OWNER_TAG,
+      users: [
+        { email: SUPER_EM, password: SUPER_PW, role: "superadmin" },
+        { email: "odai@gmail.com", password: "1234", role: "limited" }
+      ],
+      accounts: {},
+      usersUpdatedAt: 0
+    };
+
     var CLOUD_DB_URL = "";
     try {
       var savedCloud = localStorage.getItem(CLOUD_URL_KEY);
-      if (savedCloud) CLOUD_DB_URL = savedCloud.trim();
+      if (savedCloud) CLOUD_DB_URL = String(savedCloud).trim();
     } catch (e) {}
 
     function getCloudUrl() {
-      return String(CLOUD_DB_URL || "").trim().replace(/\/+$/, "");
+      var u = String(CLOUD_DB_URL || "").trim().replace(/\/+$/, "");
+      if (!u || !/^https?:\/\//i.test(u)) return "";
+      return u;
     }
 
-    function configureCloudUrl() {
-      var cur = getCloudUrl();
-      var next = prompt("أدخل رابط Firebase Realtime Database للمزامنة بين الهاتف واللابتوب (اتركه فارغاً للإلغاء):", cur);
-      if (next === null) return;
-      CLOUD_DB_URL = String(next || "").trim();
-      try {
-        if (CLOUD_DB_URL) localStorage.setItem(CLOUD_URL_KEY, CLOUD_DB_URL);
-        else localStorage.removeItem(CLOUD_URL_KEY);
-      } catch (e) {}
-      if (getCloudUrl()) {
-        setSyncBadge("جاري الاتصال بالسحابة...");
-        forceSyncNow();
-      } else {
-        setSyncBadge("حساب منفصل • وضع محلي (" + OWNER_TAG + ")");
-      }
+    function accKey(email) {
+      return String(email || "").trim().toLowerCase();
+    }
+
+    function safeNum(val, fallback) {
+      var n = Number(val);
+      return isNaN(n) ? (fallback || 0) : n;
     }
 
     function escapeHtml(str) {
@@ -507,27 +515,6 @@
 
     function makeEmptyAcc() {
       return { owner: OWNER_TAG, subs: [], exps: [], rate: 15000, updatedAt: 0 };
-    }
-
-    var globalState = {
-      owner: OWNER_TAG,
-      users: [
-        { email: SUPER_EM, password: SUPER_PW, role: "superadmin" },
-        { email: "odai@gmail.com", password: "1234", role: "limited" }
-      ],
-      accounts: {},
-      usersUpdatedAt: 0
-    };
-
-    var knownLogins = [];
-
-    function accKey(email) {
-      return String(email || "").trim().toLowerCase();
-    }
-
-    function safeNum(val, fallback) {
-      var n = Number(val);
-      return isNaN(n) ? (fallback || 0) : n;
     }
 
     function normalizeSubs(subs) {
@@ -561,6 +548,9 @@
     function getAcc(email) {
       var k = accKey(email);
       if (!k) return makeEmptyAcc();
+      if (!globalState.accounts || typeof globalState.accounts !== "object") {
+        globalState.accounts = {};
+      }
       if (!globalState.accounts[k] || typeof globalState.accounts[k] !== "object") {
         globalState.accounts[k] = makeEmptyAcc();
       }
@@ -572,129 +562,6 @@
       if (typeof a.updatedAt !== "number") a.updatedAt = 0;
       return a;
     }
-
-    function loadKnownLogins() {
-      try {
-        var raw = localStorage.getItem(KNOWN_LOGINS_KEY);
-        if (raw) {
-          var arr = JSON.parse(raw);
-          if (Array.isArray(arr)) {
-            knownLogins = arr.filter(function(item) { return item && item.email; });
-          }
-        }
-      } catch (e) {}
-    }
-
-    function saveKnownLogins() {
-      try {
-        localStorage.setItem(KNOWN_LOGINS_KEY, JSON.stringify(knownLogins));
-      } catch (e) {}
-    }
-
-    function rememberLoginAccount(email, password, role) {
-      var k = accKey(email);
-      if (!k) return;
-      var entry = { email: k, password: String(password || ""), role: role || "limited" };
-      var idx = knownLogins.findIndex(function(x) { return accKey(x.email) === k; });
-      if (idx >= 0) knownLogins[idx] = entry;
-      else knownLogins.unshift(entry);
-      saveKnownLogins();
-      renderSavedAccountsBox(k);
-    }
-
-    function renderSavedAccountsBox(selectedEmail) {
-      var box = document.getElementById("savedAccBox");
-      var sel = document.getElementById("savedAccSel");
-      if (!box || !sel) return;
-      if (!knownLogins.length) {
-        box.style.display = "none";
-        sel.innerHTML = "";
-        return;
-      }
-      box.style.display = "block";
-      var html = '<option value="">-- اختر حساباً محفوظاً --</option>';
-      knownLogins.forEach(function(item) {
-        var isSel = selectedEmail && accKey(item.email) === accKey(selectedEmail);
-        html += '<option value="' + escapeHtml(item.email) + '"' + (isSel ? " selected" : "") + '>' + escapeHtml(item.email) + '</option>';
-      });
-      sel.innerHTML = html;
-    }
-
-    function pickSavedAccount(email) {
-      var k = accKey(email);
-      if (!k) return;
-      var found = knownLogins.find(function(x) { return accKey(x.email) === k; });
-      if (found) {
-        document.getElementById("inEmail").value = found.email;
-        document.getElementById("inPass").value = found.password || "";
-        document.getElementById("errBox").textContent = "";
-      }
-    }
-
-    function removeSavedAccount() {
-      var sel = document.getElementById("savedAccSel");
-      if (!sel || !sel.value) return;
-      var k = accKey(sel.value);
-      knownLogins = knownLogins.filter(function(x) { return accKey(x.email) !== k; });
-      saveKnownLogins();
-      if (accKey(document.getElementById("inEmail").value) === k) {
-        document.getElementById("inEmail").value = "";
-        document.getElementById("inPass").value = "";
-      }
-      renderSavedAccountsBox("");
-    }
-
-    (function loadAllDataSafely() {
-      var hasV2Accs = false;
-      try {
-        var rawV2 = localStorage.getItem(V2_STORE_KEY) || localStorage.getItem("shami_multi_acc_v2");
-        if (rawV2) {
-          var pV2 = JSON.parse(rawV2);
-          if (pV2 && Array.isArray(pV2.users) && pV2.users.length) globalState.users = pV2.users;
-          if (pV2 && pV2.accounts && typeof pV2.accounts === "object") {
-            globalState.accounts = pV2.accounts;
-            hasV2Accs = true;
-          }
-          if (typeof pV2.usersUpdatedAt === "number") globalState.usersUpdatedAt = pV2.usersUpdatedAt;
-        }
-      } catch (e) {}
-
-      try {
-        var rawOld = localStorage.getItem(LEGACY_STORE_KEY);
-        if (rawOld) {
-          var pOld = JSON.parse(rawOld);
-          if (pOld && Array.isArray(pOld.users) && pOld.users.length) {
-            pOld.users.forEach(function(ou) {
-              if (ou && ou.email && !globalState.users.some(function(u) { return accKey(u.email) === accKey(ou.email); })) {
-                globalState.users.push(ou);
-              }
-            });
-          }
-          var superAcc = getAcc(SUPER_EM);
-          if (!hasV2Accs || (superAcc.subs.length === 0 && superAcc.exps.length === 0)) {
-            if (Array.isArray(pOld.subs)) superAcc.subs = normalizeSubs(pOld.subs);
-            if (Array.isArray(pOld.exps)) superAcc.exps = normalizeExps(pOld.exps);
-            if (Number(pOld.rate) > 0) superAcc.rate = Number(pOld.rate);
-            superAcc.updatedAt = Date.now();
-          }
-        }
-      } catch (e) {}
-
-      if (!globalState.users.some(function(u) { return accKey(u.email) === SUPER_EM; })) {
-        globalState.users.unshift({ email: SUPER_EM, password: SUPER_PW, role: "superadmin" });
-      }
-      if (!globalState.users.some(function(u) { return accKey(u.email) === "odai@gmail.com"; })) {
-        globalState.users.push({ email: "odai@gmail.com", password: "1234", role: "limited" });
-      }
-      getAcc(SUPER_EM);
-      getAcc("odai@gmail.com");
-      loadKnownLogins();
-      renderSavedAccountsBox("");
-      pullUsersFromCloud();
-    })();
-
-    var activeUser = null;
-    var mergeCurMode = null;
 
     function setSyncBadge(txt) {
       var b = document.getElementById("syncStatus");
@@ -724,6 +591,23 @@
           pushUsersToCloud();
         }
       } catch (e) {}
+    }
+
+    function configureCloudUrl() {
+      var cur = getCloudUrl();
+      var next = prompt("أدخل رابط Firebase Realtime Database للمزامنة بين الهاتف واللابتوب (اتركه فارغاً للإلغاء):", cur);
+      if (next === null) return;
+      CLOUD_DB_URL = String(next || "").trim();
+      try {
+        if (CLOUD_DB_URL) localStorage.setItem(CLOUD_URL_KEY, CLOUD_DB_URL);
+        else localStorage.removeItem(CLOUD_URL_KEY);
+      } catch (e) {}
+      if (getCloudUrl()) {
+        setSyncBadge("جاري الاتصال بالسحابة...");
+        forceSyncNow();
+      } else {
+        setSyncBadge("حساب منفصل • وضع محلي (" + OWNER_TAG + ")");
+      }
     }
 
     function pushUsersToCloud() {
@@ -758,13 +642,11 @@
               if (!globalState.users.some(function(u) { return accKey(u.email) === SUPER_EM; })) {
                 globalState.users.unshift({ email: SUPER_EM, password: SUPER_PW, role: "superadmin" });
               }
-              localStorage.setItem(V2_STORE_KEY, JSON.stringify(globalState));
+              try { localStorage.setItem(V2_STORE_KEY, JSON.stringify(globalState)); } catch (e) {}
               if (activeUser) drawAccs();
             } else if (lTime > rTime) {
               pushUsersToCloud();
             }
-          } else if (globalState.users.length > 1) {
-            pushUsersToCloud();
           }
           if (callback) callback();
         })
@@ -841,6 +723,77 @@
       pullCloud(accKey(activeUser.email), false);
     }
 
+    function loadKnownLogins() {
+      try {
+        var raw = localStorage.getItem(KNOWN_LOGINS_KEY);
+        if (raw) {
+          var arr = JSON.parse(raw);
+          if (Array.isArray(arr)) {
+            knownLogins = arr.filter(function(item) { return item && item.email; });
+          }
+        }
+      } catch (e) {}
+    }
+
+    function saveKnownLogins() {
+      try {
+        localStorage.setItem(KNOWN_LOGINS_KEY, JSON.stringify(knownLogins));
+      } catch (e) {}
+    }
+
+    function rememberLoginAccount(email, password, role) {
+      var k = accKey(email);
+      if (!k) return;
+      var entry = { email: k, password: String(password || ""), role: role || "limited" };
+      var idx = knownLogins.findIndex(function(x) { return accKey(x.email) === k; });
+      if (idx >= 0) knownLogins[idx] = entry;
+      else knownLogins.unshift(entry);
+      saveKnownLogins();
+      renderSavedAccountsBox(k);
+    }
+
+    function renderSavedAccountsBox(selectedEmail) {
+      var box = document.getElementById("savedAccBox");
+      var sel = document.getElementById("savedAccSel");
+      if (!box || !sel) return;
+      if (!knownLogins.length) {
+        box.style.display = "none";
+        sel.innerHTML = "";
+        return;
+      }
+      box.style.display = "block";
+      var html = '<option value="">-- اختر حساباً محفوظاً --</option>';
+      knownLogins.forEach(function(item) {
+        var isSel = selectedEmail && accKey(item.email) === accKey(selectedEmail);
+        html += '<option value="' + escapeHtml(item.email) + '"' + (isSel ? " selected" : "") + '>' + escapeHtml(item.email) + '</option>';
+      });
+      sel.innerHTML = html;
+    }
+
+    function pickSavedAccount(email) {
+      var k = accKey(email);
+      if (!k) return;
+      var found = knownLogins.find(function(x) { return accKey(x.email) === k; });
+      if (found) {
+        document.getElementById("inEmail").value = found.email;
+        document.getElementById("inPass").value = found.password || "";
+        document.getElementById("errBox").textContent = "";
+      }
+    }
+
+    function removeSavedAccount() {
+      var sel = document.getElementById("savedAccSel");
+      if (!sel || !sel.value) return;
+      var k = accKey(sel.value);
+      knownLogins = knownLogins.filter(function(x) { return accKey(x.email) !== k; });
+      saveKnownLogins();
+      if (accKey(document.getElementById("inEmail").value) === k) {
+        document.getElementById("inEmail").value = "";
+        document.getElementById("inPass").value = "";
+      }
+      renderSavedAccountsBox("");
+    }
+
     function clearSavedAcc() {
       try {
         localStorage.removeItem(SESS_KEY);
@@ -848,42 +801,10 @@
       } catch (e) {}
     }
 
-    clearSavedAcc();
-
     function refreshPageNow() {
       saveState(true, false);
-      location.reload();
+      location.reload(true);
     }
-
-    document.addEventListener("keydown", function(e) {
-      if (e.key === "F5") {
-        e.preventDefault();
-        refreshPageNow();
-      }
-    });
-
-    window.addEventListener("storage", function(ev) {
-      if (!activeUser) return;
-      if (ev.key === V2_STORE_KEY && ev.newValue) {
-        try {
-          var next = JSON.parse(ev.newValue);
-          if (next && next.accounts) {
-            globalState.accounts = next.accounts;
-            if (Array.isArray(next.users) && next.users.length) globalState.users = next.users;
-            document.getElementById("rateBox").value = getAcc(activeUser.email).rate;
-            drawAccs();
-            drawAll();
-          }
-        } catch (e) {}
-      }
-    });
-
-    setInterval(function() {
-      if (activeUser && getCloudUrl()) {
-        pullUsersFromCloud();
-        pullCloud(accKey(activeUser.email), false);
-      }
-    }, 3000);
 
     function exportBackup() {
       saveState(true, false);
@@ -946,13 +867,21 @@
 
     function checkAndFinishLogin(em, pw) {
       var errBox = document.getElementById("errBox");
+      if (!Array.isArray(globalState.users)) {
+        globalState.users = [
+          { email: SUPER_EM, password: SUPER_PW, role: "superadmin" },
+          { email: "odai@gmail.com", password: "1234", role: "limited" }
+        ];
+      }
+
       if (em === SUPER_EM && pw === SUPER_PW) {
-        var su = globalState.users.find(function(u) { return accKey(u.email) === SUPER_EM; });
+        var su = globalState.users.find(function(u) { return u && accKey(u.email) === SUPER_EM; });
         if (!su) {
           su = { email: SUPER_EM, password: SUPER_PW, role: "superadmin" };
           globalState.users.unshift(su);
         }
         su.role = "superadmin";
+        su.password = SUPER_PW;
         getAcc(SUPER_EM);
         saveState(true, false);
         rememberLoginAccount(su.email, su.password, su.role);
@@ -961,7 +890,7 @@
       }
 
       var found = globalState.users.find(function(u) {
-        return accKey(u.email) === em && String(u.password || "").trim() === pw;
+        return u && accKey(u.email) === em && String(u.password || "").trim() === pw;
       });
 
       if (found) {
@@ -984,27 +913,11 @@
         return;
       }
 
+      checkAndFinishLogin(em, pw);
       if (getCloudUrl()) {
-        errBox.textContent = "جاري التحقق من الحساب...";
-        pullUsersFromCloud(function() {
-          checkAndFinishLogin(em, pw);
-        });
-      } else {
-        checkAndFinishLogin(em, pw);
+        pullUsersFromCloud();
       }
     }
-
-    ["inEmail", "inPass"].forEach(function(id) {
-      var el = document.getElementById(id);
-      if (el) {
-        el.addEventListener("keydown", function(e) {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            loginNow();
-          }
-        });
-      }
-    });
 
     function startSession(u) {
       activeUser = u;
@@ -1333,4 +1246,63 @@
       document.getElementById("mExpS").textContent = fmtNum(expS, "SYP");
       document.getElementById("mExpU").textContent = fmtNum(expU, "USD");
       document.getElementById("mProS").textContent = fmtNum(proS, "SYP");
-      document.
+      document.getElementById("mProU").textContent = fmtNum(proU, "USD");
+
+      if (mergeCurMode === "SYP" || mergeCurMode === "USD") {
+        document.getElementById("mergeTxt").textContent = "الوضع الحالي: مدمج إلى " + mergeCurMode + " بسعر صرف " + rate;
+        var calc = function(s, u) { return mergeCurMode === "USD" ? (u + s / rate) : (s + u * rate); };
+        document.getElementById("mIncM").textContent = "مدمج: " + fmtNum(calc(incS, incU), mergeCurMode);
+        document.getElementById("mDebM").textContent = "مدمج: " + fmtNum(calc(debS, debU), mergeCurMode);
+        document.getElementById("mExpM").textContent = "مدمج: " + fmtNum(calc(expS, expU), mergeCurMode);
+        document.getElementById("mProM").textContent = "مدمج: " + fmtNum(calc(proS, proU), mergeCurMode);
+        document.getElementById("mIncM").style.display = "block";
+        document.getElementById("mDebM").style.display = "block";
+        document.getElementById("mExpM").style.display = "block";
+        document.getElementById("mProM").style.display = "block";
+      } else {
+        document.getElementById("mergeTxt").textContent = "الوضع الحالي: مفصول (كل عملة لحالها)";
+        document.getElementById("mIncM").style.display = "none";
+        document.getElementById("mDebM").style.display = "none";
+        document.getElementById("mExpM").style.display = "none";
+        document.getElementById("mProM").style.display = "none";
+      }
+    }
+
+    (function initApp() {
+      clearSavedAcc();
+      var hasV2Accs = false;
+      try {
+        var rawV2 = localStorage.getItem(V2_STORE_KEY) || localStorage.getItem("shami_multi_acc_v2");
+        if (rawV2) {
+          var pV2 = JSON.parse(rawV2);
+          if (pV2 && Array.isArray(pV2.users) && pV2.users.length) globalState.users = pV2.users;
+          if (pV2 && pV2.accounts && typeof pV2.accounts === "object") {
+            globalState.accounts = pV2.accounts;
+            hasV2Accs = true;
+          }
+          if (typeof pV2.usersUpdatedAt === "number") globalState.usersUpdatedAt = pV2.usersUpdatedAt;
+        }
+      } catch (e) {}
+
+      try {
+        var rawOld = localStorage.getItem(LEGACY_STORE_KEY);
+        if (rawOld) {
+          var pOld = JSON.parse(rawOld);
+          if (pOld && Array.isArray(pOld.users) && pOld.users.length) {
+            pOld.users.forEach(function(ou) {
+              if (ou && ou.email && !globalState.users.some(function(u) { return accKey(u.email) === accKey(ou.email); })) {
+                globalState.users.push(ou);
+              }
+            });
+          }
+          var superAcc = getAcc(SUPER_EM);
+          if (!hasV2Accs || (superAcc.subs.length === 0 && superAcc.exps.length === 0)) {
+            if (Array.isArray(pOld.subs)) superAcc.subs = normalizeSubs(pOld.subs);
+            if (Array.isArray(pOld.exps)) superAcc.exps = normalizeExps(pOld.exps);
+            if (Number(pOld.rate) > 0) superAcc.rate = Number(pOld.rate);
+            superAcc.updatedAt = Date.now();
+          }
+        }
+      } catch (e) {}
+
+      if (!Array.isArray(globalState.use
