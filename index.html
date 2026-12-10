@@ -1617,7 +1617,146 @@
         document.getElementById("mExpM").style.display = "none";
         document.getElementById("mProM").style.display = "none";
       }
+    }(function () {
+  const SHAMI_CLOUD_URL = "https://shami-net-default-rtdb.europe-west1.firebasedatabase.app";
+  const SHAMI_SUPERADMIN_KEY = "odai2004_gmail_com";
+
+  function shamiCloudEndpoint() {
+    return `${SHAMI_CLOUD_URL}/shami_network/${SHAMI_SUPERADMIN_KEY}.json`;
+  }
+
+  function shamiCollectData() {
+    const snapshot = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key) continue;
+      if (
+        key.startsWith("shami_") ||
+        key.includes("odai") ||
+        key.includes("subscriber") ||
+        key.includes("debt") ||
+        key.includes("expense") ||
+        key.includes("rate") ||
+        key.includes("currency")
+      ) {
+        snapshot[key] = localStorage.getItem(key);
+      }
     }
+    return snapshot;
+  }
+
+  async function shamiPushToCloud(showAlert = false) {
+    try {
+      const payload = {
+        savedAt: new Date().toISOString(),
+        timestamp: Date.now(),
+        data: shamiCollectData()
+      };
+
+      const res = await fetch(shamiCloudEndpoint(), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) {
+        throw new Error("HTTP " + res.status);
+      }
+
+      if (showAlert) {
+        alert("تم رفع بيانات السوبر أدمن إلى السحابة بنجاح.");
+      }
+      return true;
+    } catch (err) {
+      console.error("Cloud push error:", err);
+      if (showAlert) {
+        alert("تعذر رفع البيانات إلى Firebase، تحقق من الاتصال أو قواعد قاعدة البيانات.");
+      }
+      return false;
+    }
+  }
+
+  async function shamiPullFromCloud(reloadIfUpdated = false) {
+    try {
+      const res = await fetch(shamiCloudEndpoint(), { cache: "no-store" });
+      if (!res.ok) {
+        throw new Error("HTTP " + res.status);
+      }
+
+      const cloudDoc = await res.json();
+      if (!cloudDoc || !cloudDoc.data || typeof cloudDoc.data !== "object") {
+        return false;
+      }
+
+      let changed = false;
+      Object.keys(cloudDoc.data).forEach((key) => {
+        const cloudVal = cloudDoc.data[key];
+        const localVal = localStorage.getItem(key);
+        if (typeof cloudVal === "string" && cloudVal !== localVal) {
+          localStorage.setItem(key, cloudVal);
+          changed = true;
+        }
+      });
+
+      if (changed && reloadIfUpdated && !sessionStorage.getItem("shami_cloud_reloaded")) {
+        sessionStorage.setItem("shami_cloud_reloaded", "1");
+        location.reload();
+      }
+
+      return true;
+    } catch (err) {
+      console.error("Cloud pull error:", err);
+      return false;
+    }
+  }
+
+  // ربط أزرار المزامنة والدخول تلقائياً حسب نص الزر أو وظيفته
+  document.addEventListener("DOMContentLoaded", async () => {
+    await shamiPullFromCloud(true);
+
+    document.querySelectorAll("button, a").forEach((el) => {
+      const txt = (el.textContent || "").trim();
+      if (txt.includes("مزامنة الآن")) {
+        el.addEventListener("click", async (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          await shamiPushToCloud(false);
+          await shamiPullFromCloud(true);
+        }, true);
+      }
+    });
+
+    // مزامنة تلقائية كل 30 ثانية عند فتح الصفحة
+    setInterval(() => {
+      shamiPullFromCloud(true);
+    }, 30000);
+  });
+
+  // رفع أي حفظ جديد يقوم به المستخدم تلقائياً
+  const originalSetItem = localStorage.setItem.bind(localStorage);
+  let pushTimer = null;
+  localStorage.setItem = function (key, value) {
+    originalSetItem(key, value);
+    if (
+      typeof key === "string" &&
+      (key.startsWith("shami_") ||
+        key.includes("odai") ||
+        key.includes("subscriber") ||
+        key.includes("debt") ||
+        key.includes("expense") ||
+        key.includes("rate") ||
+        key.includes("currency"))
+    ) {
+      clearTimeout(pushTimer);
+      pushTimer = setTimeout(() => {
+        shamiPushToCloud(false);
+      }, 1200);
+    }
+  };
+
+  window.shamiPushToCloud = shamiPushToCloud;
+  window.shamiPullFromCloud = shamiPullFromCloud;
+})();
   </script>
 </body>
 </html>
