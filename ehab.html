@@ -1,1 +1,1776 @@
 
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام خدمة الزراعة — المهندس ايهاب | المبرمج عدي الشامي</title>
+  <style>
+    :root {
+      --bg: #f4f7f2;
+      --card: #ffffff;
+      --card-soft: #f9fbf8;
+      --text: #1b281e;
+      --muted: #5c6e60;
+      --primary: #1f6f43;
+      --primary-dark: #155230;
+      --primary-light: #e6f3ec;
+      --accent: #b87a14;
+      --accent-light: #fdf4e4;
+      --danger: #b92b27;
+      --danger-light: #fdecec;
+      --info: #1c5d99;
+      --info-light: #eaf3fc;
+      --border: #dce5dc;
+      --shadow: 0 6px 20px rgba(20, 45, 28, 0.06);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding-bottom: 84px;
+    }
+
+    .login-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(135deg, #123e26 0%, #247a4a 100%);
+    }
+
+    .login-box {
+      background: #ffffff;
+      color: var(--text);
+      width: 100%;
+      max-width: 420px;
+      border-radius: 18px;
+      padding: 26px 22px;
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.25);
+    }
+
+    .login-badge {
+      display: inline-block;
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .login-box h2 {
+      margin: 0 0 6px;
+      font-size: 1.4rem;
+    }
+
+    .login-credits {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 18px;
+      line-height: 1.5;
+    }
+
+    .login-error {
+      background: var(--danger-light);
+      color: var(--danger);
+      border: 1px solid #f4c7c5;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+      display: none;
+    }
+
+    .login-error.show {
+      display: block;
+    }
+
+    header {
+      background: linear-gradient(135deg, #164e30 0%, #247a4a 100%);
+      color: #fff;
+      padding: 20px 18px 24px;
+      box-shadow: 0 4px 16px rgba(15, 50, 30, 0.18);
+    }
+
+    .header-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    header h1 {
+      margin: 0 0 4px;
+      font-size: 1.5rem;
+      font-weight: 700;
+    }
+
+    header p {
+      margin: 0;
+      font-size: 0.92rem;
+      opacity: 0.94;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .container {
+      max-width: 1320px;
+      margin: 18px auto 0;
+      padding: 0 14px;
+    }
+
+    .btn {
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 10px 14px;
+      min-height: 42px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: 0.18s ease;
+      font-family: inherit;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+    }
+
+    .btn-light {
+      background: #fff;
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-light:hover {
+      background: var(--card-soft);
+    }
+
+    .btn-header {
+      background: rgba(255, 255, 255, 0.15);
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    .btn-header:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-danger {
+      background: var(--danger-light);
+      color: var(--danger);
+      border-color: #f4c7c5;
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      min-height: 36px;
+      font-size: 0.84rem;
+      border-radius: 8px;
+    }
+
+    .tabs-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      background: #fff;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 16px;
+      min-height: 44px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .view-mode-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi-label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .kpi-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1.12rem;
+      font-weight: 700;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      min-height: 44px;
+      font-size: 1rem;
+      border: 1px solid #c9d6ca;
+      border-radius: 10px;
+      background: #fff;
+      color: var(--text);
+      font-family: inherit;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(31, 111, 67, 0.14);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .badge-pos {
+      background: var(--primary-light);
+      color: var(--primary-dark);
+    }
+
+    .badge-neg {
+      background: var(--danger-light);
+      color: var(--danger);
+    }
+
+    .badge-bal {
+      background: var(--accent-light);
+      color: var(--accent);
+    }
+
+    .badge-info {
+      background: var(--info-light);
+      color: var(--info);
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 760px;
+      background: #fff;
+    }
+
+    th, td {
+      padding: 9px 10px;
+      border-bottom: 1px solid #e6ede6;
+      text-align: right;
+      font-size: 0.9rem;
+      vertical-align: middle;
+    }
+
+    th {
+      background: #eef4ef;
+      font-weight: 700;
+      color: #1c3523;
+      position: sticky;
+      top: 0;
+    }
+
+    td input, td select {
+      min-height: 36px;
+      padding: 5px 8px;
+      font-size: 0.9rem;
+      border-radius: 8px;
+    }
+
+    .mobile-cards {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .item-card {
+      background: var(--card-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px;
+    }
+
+    .item-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .item-card-title {
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .item-card-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px 12px;
+      font-size: 0.88rem;
+      margin-bottom: 10px;
+    }
+
+    .item-card-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    body.force-cards .table-wrap {
+      display: none;
+    }
+
+    body.force-cards .mobile-cards {
+      display: flex;
+    }
+
+    body.force-table .table-wrap {
+      display: block;
+    }
+
+    body.force-table .mobile-cards {
+      display: none;
+    }
+
+    @media (max-width: 780px) {
+      body:not(.force-table) .table-wrap {
+        display: none;
+      }
+      body:not(.force-table) .mobile-cards {
+        display: flex;
+      }
+    }
+
+    .growth-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .growth-box {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px;
+      background: var(--card-soft);
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 6px 4px;
+      z-index: 90;
+      box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06);
+    }
+
+    .bottom-nav button {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      min-width: 64px;
+    }
+
+    .bottom-nav button.active {
+      color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 25, 18, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 200;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: #fff;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 640px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-100px);
+      background: #173623;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      z-index: 300;
+      transition: transform 0.28s ease;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+
+  <!-- شاشة تسجيل الدخول -->
+  <section id="loginScreen" class="login-screen">
+    <form class="login-box" id="loginForm" onsubmit="handleLogin(event)">
+      <span class="login-badge">🌱 نظام خدمة الزراعة</span>
+      <h2>المهندس ايهاب</h2>
+      <div class="login-credits">
+        المهندس ايهاب &nbsp;|&nbsp; المبرمج عدي الشامي
+      </div>
+
+      <div id="loginError" class="login-error">اسم المستخدم أو كلمة السر غير صحيحة</div>
+
+      <div class="field" style="margin-bottom: 12px;">
+        <label for="loginUser">اسم المستخدم</label>
+        <input id="loginUser" type="text" autocomplete="username" placeholder="أدخل اسم المستخدم" required />
+      </div>
+
+      <div class="field" style="margin-bottom: 16px;">
+        <label for="loginPass">كلمة السر</label>
+        <input id="loginPass" type="password" autocomplete="current-password" placeholder="أدخل كلمة السر" required />
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width: 100%; margin-bottom: 8px;">دخول إلى النظام</button>
+      <button type="button" class="btn btn-light" style="width: 100%;" onclick="fillDemoLogin()">تعبئة البيانات الافتراضية (admin / 1234)</button>
+    </form>
+  </section>
+
+  <!-- التطبيق الرئيسي بعد تسجيل الدخول -->
+  <div id="appShell" class="hidden">
+    <header>
+      <div class="header-inner">
+        <div>
+          <h1>🌱 المهندس ايهاب — نظام خدمة الزراعة</h1>
+          <p>المهندس ايهاب &nbsp;|&nbsp; المبرمج عدي الشامي</p>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-accent" onclick="shareReport()">📤 مشاركة المعلومات المضافة</button>
+          <button class="btn btn-header" onclick="openCredentialsModal()">🔐 بيانات الدخول</button>
+          <button class="btn btn-header" onclick="exportJSON()">💾 تصدير JSON</button>
+          <button class="btn btn-header" onclick="document.getElementById('importFile').click()">📥 استيراد</button>
+          <input type="file" id="importFile" accept=".json" class="hidden" onchange="importJSON(event)" />
+          <button class="btn btn-header" onclick="resetDemoData()">🔄 استعادة المثال</button>
+          <button class="btn btn-header" onclick="logout()">🚪 خروج</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- أشرطة التنقل العلوية -->
+      <div class="tabs-bar" id="topTabs">
+        <button class="tab-btn active" data-tab="overview" onclick="switchTab('overview')">📊 الملخص والأرباح والحقل</button>
+        <button class="tab-btn" data-tab="operations" onclick="switchTab('operations')">🧪 الرش والتسميد والمخزون</button>
+        <button class="tab-btn" data-tab="trees" onclick="switchTab('trees')">🌳 الأشجار والمراحل وتكلفة العمر</button>
+        <button class="tab-btn" data-tab="expenses" onclick="switchTab('expenses')">🚜 المصاريف والفلاحة</button>
+      </div>
+
+      <!-- شريط تبديل العرض للهاتف واللابتوب -->
+      <div class="view-mode-bar">
+        <div>
+          <strong>وضع العرض:</strong>
+          <span style="color: var(--muted); font-size: 0.88rem;">مناسب للتعديل على اللابتوب والاستخدام السريع على الهاتف</span>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-sm btn-light" onclick="setViewMode('auto')">تلقائي</button>
+          <button class="btn btn-sm btn-light" onclick="setViewMode('cards')">📱 بطاقات للهاتف</button>
+          <button class="btn btn-sm btn-light" onclick="setViewMode('table')">💻 جدول كامل</button>
+        </div>
+      </div>
+
+      <!-- بطاقات المؤشرات الرئيسية -->
+      <section class="kpi-grid" id="kpiGrid"></section>
+
+      <!-- تبويب 1: الملخص والأرباح والحقل والنمو -->
+      <div id="tab-overview" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">🌾 مساحة الحقل والإفادة السنوية وحساب الأرباح</h2>
+            <span class="badge badge-info">قابل للتعديل المباشر</span>
+          </div>
+          <div class="grid-3">
+            <div class="field">
+              <label>اسم الحقل / القطعة</label>
+              <input type="text" id="fieldName" oninput="updateFieldMeta('name', this.value)" />
+            </div>
+            <div class="field">
+              <label>مساحة الحقل</label>
+              <input type="number" step="0.1" id="fieldArea" oninput="updateFieldMeta('area', this.value)" />
+            </div>
+            <div class="field">
+              <label>وحدة المساحة</label>
+              <select id="fieldUnit" onchange="updateFieldMeta('unit', this.value)">
+                <option value="دونم">دونم</option>
+                <option value="هكتار">هكتار</option>
+                <option value="م²">م²</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>إجمالي التكاليف / المصاريف ($)</label>
+              <input type="number" step="0.01" id="totalCostInput" oninput="updateFieldMeta('cost', this.value)" />
+            </div>
+            <div class="field">
+              <label>إجمالي الإيرادات / الإنتاج ($)</label>
+              <input type="number" step="0.01" id="totalRevenueInput" oninput="updateFieldMeta('revenue', this.value)" />
+            </div>
+            <div class="field">
+              <label>عمر الدورة / السنة (لتحديد الإفادة السنوية)</label>
+              <input type="number" min="1" step="1" id="seasonYears" oninput="updateFieldMeta('years', this.value)" />
+            </div>
+          </div>
+          <div id="profitSummaryBox" style="margin-top: 14px;" class="grid-3"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">📈 نتائج الأسمدة والتحسن في النمو (إيجابي / سلبي / متوازن)</h2>
+            <button class="btn btn-primary btn-sm" onclick="shareReport()">📤 مشاركة المعلومات المضافة</button>
+          </div>
+          <div id="growthSummaryCards" class="growth-cards"></div>
+        </div>
+      </div>
+
+      <!-- تبويب 2: الرش والتسميد والمخزون والمرتجع -->
+      <div id="tab-operations" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">📦 جدول المخزون والأسعار والمرتجع (أسمدة وأدوية مبيدات)</h2>
+            <button class="btn btn-primary btn-sm" onclick="openInventoryModal(null)">+ إضافة صنف للمخزون</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>الصنف</th>
+                  <th>البند</th>
+                  <th>الكمية الكلية</th>
+                  <th>الوحدة</th>
+                  <th>سعر الكل ($)</th>
+                  <th>سعر الوحدة</th>
+                  <th>المصروف</th>
+                  <th>المتبقي</th>
+                  <th>قيمة المرتجع ($)</th>
+                  <th>إجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="inventoryTableBody"></tbody>
+            </table>
+          </div>
+          <div class="mobile-cards" id="inventoryCards"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">🗓️ جدول تاريخ رش وتسميد الأسمدة والمبيدات</h2>
+            <button class="btn btn-primary btn-sm" onclick="openOperationModal(null)">+ إضافة عملية رش/تسميد</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>التاريخ</th>
+                  <th>البند</th>
+                  <th>الصنف</th>
+                  <th>عدد الأشجار</th>
+                  <th>كمية الشجرة</th>
+                  <th>الإجمالي المصروف</th>
+                  <th>تكلفة العملية ($)</th>
+                  <th>ملاحظات</th>
+                  <th>إجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="operationsTableBody"></tbody>
+            </table>
+          </div>
+          <div class="mobile-cards" id="operationsCards"></div>
+        </div>
+      </div>
+
+      <!-- تبويب 3: الأشجار والمراحل الفينولوجية وتكلفة الشجرة منذ الزراعة -->
+      <div id="tab-trees" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">🌳 بيانات الأشجار والمراحل الفينولوجية وتكلفة الشجرة منذ بداية زراعتها</h2>
+            <button class="btn btn-primary btn-sm" onclick="openTreeModal(null)">+ إضافة مجموعة أشجار</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>عدد الأشجار</th>
+                  <th>نوع الصنف</th>
+                  <th>العمر (سنة)</th>
+                  <th>الحالة الصحية</th>
+                  <th>فترة الإزهار</th>
+                  <th>فترة النضج</th>
+                  <th>فترة الثمار</th>
+                  <th>نتيجة النمو</th>
+                  <th>تأسيس/شجرة ($)</th>
+                  <th>إجمالي منذ الزراعة/شجرة ($)</th>
+                  <th>إجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="treesTableBody"></tbody>
+            </table>
+          </div>
+          <div class="mobile-cards" id="treesCards"></div>
+        </div>
+      </div>
+
+      <!-- تبويب 4: المصاريف والفلاحة -->
+      <div id="tab-expenses" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">🚜 جدول المصاريف والحقل (مثل الفلاحة، نوع الفلاحة، الدونمات، والسعر)</h2>
+            <button class="btn btn-primary btn-sm" onclick="openExpenseModal(null)">+ إضافة بند مصروف</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>البند</th>
+                  <th>نوع الفلاحة / الخدمة</th>
+                  <th>عدد الدونمات</th>
+                  <th>سعر الدونم ($)</th>
+                  <th>الإجمالي ($)</th>
+                  <th>التاريخ / ملاحظات</th>
+                  <th>إجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="expensesTableBody"></tbody>
+            </table>
+          </div>
+          <div class="mobile-cards" id="expensesCards"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- شريط التنقل السفلي للهاتف -->
+    <nav class="bottom-nav" id="bottomNav">
+      <button class="active" data-tab="overview" onclick="switchTab('overview')">📊<span>الأرباح</span></button>
+      <button data-tab="operations" onclick="switchTab('operations')">🧪<span>الرش</span></button>
+      <button data-tab="trees" onclick="switchTab('trees')">🌳<span>الأشجار</span></button>
+      <button data-tab="expenses" onclick="switchTab('expenses')">🚜<span>الفلاحة</span></button>
+    </nav>
+  </div>
+
+  <!-- نافذة تعديل/إضافة موحدة -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalTitle" style="margin:0;">تعديل البند</h3>
+        <button class="btn btn-sm btn-light" onclick="closeModal()">✕</button>
+      </div>
+      <div id="modalBody" class="grid-2"></div>
+      <div class="modal-footer">
+        <button class="btn btn-light" onclick="closeModal()">إلغاء</button>
+        <button class="btn btn-primary" id="modalSaveBtn">حفظ التعديلات</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "agri_service_system_ehab_oday_v2";
+    const SESSION_KEY = "agri_service_logged_in_v2";
+
+    const DEFAULT_STATE = {
+      auth: {
+        username: "admin",
+        password: "1234"
+      },
+      field: {
+        name: "حقل الزيتون والأشجار المثمرة",
+        area: 45,
+        unit: "دونم",
+        cost: 13000,
+        revenue: 20000,
+        years: 1
+      },
+      inventory: [
+        { id: 1, name: "سماد أزوتي (يوريا/نترات)", category: "سماد", totalQty: 1000, unit: "كغ", totalPrice: 1000 },
+        { id: 2, name: "سماد مركب NPK 20-20-20", category: "سماد", totalQty: 500, unit: "كغ", totalPrice: 750 },
+        { id: 3, name: "مبيد فطري نحاسي", category: "مبيد", totalQty: 40, unit: "لتر", totalPrice: 480 },
+        { id: 4, name: "مبيد حشري جهازي", category: "مبيد", totalQty: 25, unit: "لتر", totalPrice: 500 }
+      ],
+      operations: [
+        {
+          id: 1,
+          date: "2026-03-10",
+          category: "سماد",
+          itemName: "سماد أزوتي (يوريا/نترات)",
+          treeCount: 900,
+          perTreeQty: 1,
+          notes: "دفعة تسميد أزوتي: 1 كغ لكل شجرة على 900 شجرة (بقي 100 كغ ومرتجع $100)"
+        },
+        {
+          id: 2,
+          date: "2026-04-05",
+          category: "مبيد",
+          itemName: "مبيد فطري نحاسي",
+          treeCount: 900,
+          perTreeQty: 0.02,
+          notes: "رش وقائي ضد العفن واللفحة"
+        }
+      ],
+      trees: [
+        {
+          id: 1,
+          count: 900,
+          variety: "زيتون صوراني / مثمر",
+          ageYears: 4,
+          health: "ممتازة",
+          flowering: "منتصف مارس - أبريل",
+          ripening: "سبتمبر - أكتوبر",
+          fruiting: "عقد جيد وتجانس عالٍ",
+          growthResult: "إيجابي",
+          growthNotes: "تحسن واضح في التفريع ولون الأوراق بعد السماد الأزوتي",
+          plantingCostPerTree: 6,
+          extraCarePerTree: 2.5
+        },
+        {
+          id: 2,
+          count: 150,
+          variety: "لوز / أشجار مساندة",
+          ageYears: 3,
+          health: "جيدة جداً",
+          flowering: "فبراير - مارس",
+          ripening: "يوليو - أغسطس",
+          fruiting: "نمو متناسق",
+          growthResult: "متوازن",
+          growthNotes: "نمو منتظم ومستقر مع الرش الوقائي",
+          plantingCostPerTree: 4.5,
+          extraCarePerTree: 1.5
+        }
+      ],
+      expenses: [
+        {
+          id: 1,
+          category: "فلاحة",
+          farmingType: "فلاحة عميقة (قلابة)",
+          donums: 45,
+          pricePerDonum: 25,
+          date: "2026-02-15",
+          notes: "تهوية التربة قبل الموسم"
+        },
+        {
+          id: 2,
+          category: "فلاحة",
+          farmingType: "فلاحة سطحية / تنعيم (ديسك)",
+          donums: 45,
+          pricePerDonum: 15,
+          date: "2026-03-20",
+          notes: "إزالة الأعشاب الضارة ودمج السماد"
+        }
+      ]
+    };
+
+    function cloneDefault() {
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function loadState() {
+      const base = cloneDefault();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return base;
+        const parsed = JSON.parse(raw);
+        return {
+          ...base,
+          ...parsed,
+          auth: {
+            username: (parsed && parsed.auth && parsed.auth.username) ? String(parsed.auth.username) : base.auth.username,
+            password: (parsed && parsed.auth && parsed.auth.password) ? String(parsed.auth.password) : base.auth.password
+          },
+          field: { ...base.field, ...(parsed.field || {}) },
+          inventory: Array.isArray(parsed.inventory) ? parsed.inventory : base.inventory,
+          operations: Array.isArray(parsed.operations) ? parsed.operations : base.operations,
+          trees: Array.isArray(parsed.trees) ? parsed.trees : base.trees,
+          expenses: Array.isArray(parsed.expenses) ? parsed.expenses : base.expenses
+        };
+      } catch {
+        return base;
+      }
+    }
+
+    let state = loadState();
+    let modalSaveHandler = null;
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+    }
+
+    function fillDemoLogin() {
+      document.getElementById("loginUser").value = "admin";
+      document.getElementById("loginPass").value = "1234";
+      document.getElementById("loginError").classList.remove("show");
+    }
+
+    function syncAuthVisibility() {
+      const loggedIn = sessionStorage.getItem(SESSION_KEY) === "1";
+      document.getElementById("loginScreen").classList.toggle("hidden", loggedIn);
+      document.getElementById("appShell").classList.toggle("hidden", !loggedIn);
+      if (loggedIn) {
+        renderAll();
+      }
+    }
+
+    function handleLogin(event) {
+      event.preventDefault();
+      const u = document.getElementById("loginUser").value.trim();
+      const p = document.getElementById("loginPass").value.trim();
+      const errEl = document.getElementById("loginError");
+      const validUser = String(state.auth.username || "admin").trim();
+      const validPass = String(state.auth.password || "1234").trim();
+
+      if (u === validUser && p === validPass) {
+        errEl.classList.remove("show");
+        sessionStorage.setItem(SESSION_KEY, "1");
+        syncAuthVisibility();
+        showToast("أهلاً بك يا المهندس ايهاب");
+      } else {
+        errEl.classList.add("show");
+      }
+    }
+
+    function logout() {
+      sessionStorage.removeItem(SESSION_KEY);
+      document.getElementById("loginPass").value = "";
+      syncAuthVisibility();
+      showToast("تم تسجيل الخروج");
+    }
+
+    function openCredentialsModal() {
+      openModal(
+        "تعديل اسم المستخدم وكلمة السر",
+        `
+          <div class="field"><label>اسم المستخدم</label><input id="c_user" value="${state.auth.username}" /></div>
+          <div class="field"><label>كلمة السر</label><input id="c_pass" type="text" value="${state.auth.password}" /></div>
+        `,
+        () => {
+          const newUser = document.getElementById("c_user").value.trim();
+          const newPass = document.getElementById("c_pass").value.trim();
+          if (!newUser || !newPass) {
+            showToast("يرجى إدخال اسم مستخدم وكلمة سر صالحين");
+            return;
+          }
+          state.auth.username = newUser;
+          state.auth.password = newPass;
+          saveState();
+          showToast("تم تحديث بيانات الدخول");
+        }
+      );
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function fmtMoney(n) {
+      const num = Number(n) || 0;
+      return "$" + num.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    }
+
+    function fmtNum(n) {
+      const num = Number(n) || 0;
+      return num.toLocaleString("en-US", { maximumFractionDigits: 3 });
+    }
+
+    function getConsumedByItemName(itemName) {
+      return state.operations
+        .filter((op) => op.itemName === itemName)
+        .reduce((sum, op) => sum + (Number(op.treeCount) || 0) * (Number(op.perTreeQty) || 0), 0);
+    }
+
+    function getUnitPrice(invItem) {
+      const qty = Number(invItem.totalQty) || 0;
+      return qty > 0 ? (Number(invItem.totalPrice) || 0) / qty : 0;
+    }
+
+    function getOperationCost(op) {
+      const inv = state.inventory.find((i) => i.name === op.itemName);
+      const consumed = (Number(op.treeCount) || 0) * (Number(op.perTreeQty) || 0);
+      return consumed * (inv ? getUnitPrice(inv) : 0);
+    }
+
+    function getTotalTrees() {
+      return state.trees.reduce((sum, t) => sum + (Number(t.count) || 0), 0);
+    }
+
+    function getExpensesTotal() {
+      return state.expenses.reduce((sum, e) => sum + (Number(e.donums) || 0) * (Number(e.pricePerDonum) || 0), 0);
+    }
+
+    function getReturnValueTotal() {
+      return state.inventory.reduce((sum, inv) => {
+        const consumed = getConsumedByItemName(inv.name);
+        const remaining = (Number(inv.totalQty) || 0) - consumed;
+        return sum + remaining * getUnitPrice(inv);
+      }, 0);
+    }
+
+    function getTreeLifecycleCostPerTree(tree) {
+      const age = Math.max(1, Number(tree.ageYears) || 1);
+      const planting = Number(tree.plantingCostPerTree) || 0;
+      const extra = Number(tree.extraCarePerTree) || 0;
+      const opsCostPerTree = state.operations
+        .filter((op) => (Number(op.treeCount) || 0) > 0)
+        .reduce((sum, op) => sum + getOperationCost(op) / Number(op.treeCount), 0);
+      const totalPerTree = planting + extra + opsCostPerTree * age;
+      return {
+        totalPerTree,
+        annualAvgPerTree: totalPerTree / age
+      };
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hidden"));
+      document.getElementById("tab-" + tabName).classList.remove("hidden");
+
+      document.querySelectorAll("#topTabs .tab-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tab === tabName);
+      });
+      document.querySelectorAll("#bottomNav button").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tab === tabName);
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function setViewMode(mode) {
+      document.body.classList.remove("force-cards", "force-table");
+      if (mode === "cards") document.body.classList.add("force-cards");
+      if (mode === "table") document.body.classList.add("force-table");
+      showToast(mode === "cards" ? "تم تفعيل عرض البطاقات للهاتف" : mode === "table" ? "تم تفعيل عرض الجدول الكامل" : "وضع العرض التلقائي");
+    }
+
+    function updateFieldMeta(key, val) {
+      if (key === "name") state.field.name = val;
+      if (key === "area") state.field.area = Number(val) || 0;
+      if (key === "unit") state.field.unit = val;
+      if (key === "cost") state.field.cost = Number(val) || 0;
+      if (key === "revenue") state.field.revenue = Number(val) || 0;
+      if (key === "years") state.field.years = Math.max(1, Number(val) || 1);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderKPIs();
+      renderProfitSummary();
+    }
+
+    function renderKPIs() {
+      const cost = Number(state.field.cost) || 0;
+      const revenue = Number(state.field.revenue) || 0;
+      const profit = revenue - cost;
+      const profitPct = cost > 0 ? (profit / cost) * 100 : 0;
+      const totalTrees = getTotalTrees();
+      const profitPerTree = totalTrees > 0 ? profit / totalTrees : 0;
+      const returnVal = getReturnValueTotal();
+
+      document.getElementById("kpiGrid").innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-label">مساحة الحقل</div>
+          <div class="kpi-value">${fmtNum(state.field.area)} ${state.field.unit}</div>
+          <div class="kpi-sub">${state.field.name}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">صافي الربح ($)</div>
+          <div class="kpi-value" style="color:${profit >= 0 ? "var(--primary)" : "var(--danger)"}">${fmtMoney(profit)}</div>
+          <div class="kpi-sub">من ${fmtMoney(cost)} مقابل ${fmtMoney(revenue)}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">نسبة الأرباح</div>
+          <div class="kpi-value">${profitPct.toFixed(1)}%</div>
+          <div class="kpi-sub">ربح الشجرة: ${fmtMoney(profitPerTree)} (${fmtNum(totalTrees)} شجرة)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">قيمة المرتجع المتبقي</div>
+          <div class="kpi-value">${fmtMoney(returnVal)}</div>
+          <div class="kpi-sub">مصاريف الفلاحة: ${fmtMoney(getExpensesTotal())}</div>
+        </div>
+      `;
+    }
+
+    function renderProfitSummary() {
+      document.getElementById("fieldName").value = state.field.name;
+      document.getElementById("fieldArea").value = state.field.area;
+      document.getElementById("fieldUnit").value = state.field.unit;
+      document.getElementById("totalCostInput").value = state.field.cost;
+      document.getElementById("totalRevenueInput").value = state.field.revenue;
+      document.getElementById("seasonYears").value = state.field.years;
+
+      const cost = Number(state.field.cost) || 0;
+      const revenue = Number(state.field.revenue) || 0;
+      const years = Math.max(1, Number(state.field.years) || 1);
+      const profit = revenue - cost;
+      const profitPct = cost > 0 ? (profit / cost) * 100 : 0;
+      const annualBenefitPct = profitPct / years;
+      const totalTrees = getTotalTrees();
+      const profitPerTree = totalTrees > 0 ? profit / totalTrees : 0;
+
+      document.getElementById("profitSummaryBox").innerHTML = `
+        <div class="growth-box">
+          <div class="kpi-label">صافي الربح ونسبته</div>
+          <div class="kpi-value">${fmtMoney(profit)} (${profitPct.toFixed(2)}%)</div>
+          <div class="kpi-sub">الإفادة السنوية: ${annualBenefitPct.toFixed(2)}% سنوياً (${fmtMoney(profit / years)}/سنة)</div>
+        </div>
+        <div class="growth-box">
+          <div class="kpi-label">ربح كل شجرة</div>
+          <div class="kpi-value">${fmtMoney(profitPerTree)}</div>
+          <div class="kpi-sub">موزع على ${fmtNum(totalTrees)} شجرة في ${fmtNum(state.field.area)} ${state.field.unit}</div>
+        </div>
+        <div class="growth-box">
+          <div class="kpi-label">إجمالي الفلاحة والمرتجع</div>
+          <div class="kpi-value">${fmtMoney(getExpensesTotal())}</div>
+          <div class="kpi-sub">قيمة المرتجع المتبقي من المواد: ${fmtMoney(getReturnValueTotal())}</div>
+        </div>
+      `;
+    }
+
+    function renderGrowthCards() {
+      const box = document.getElementById("growthSummaryCards");
+      box.innerHTML = state.trees
+        .map((t, idx) => {
+          const badgeClass =
+            t.growthResult === "إيجابي"
+              ? "badge-pos"
+              : t.growthResult === "سلبي"
+              ? "badge-neg"
+              : "badge-bal";
+          const life = getTreeLifecycleCostPerTree(t);
+          return `
+            <div class="growth-box">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+                <strong>${t.variety} (${fmtNum(t.count)} شجرة)</strong>
+                <span class="badge ${badgeClass}">النمو: ${t.growthResult}</span>
+              </div>
+              <div style="font-size:0.88rem; color:var(--muted); margin-bottom:8px;">${t.growthNotes || "لا توجد ملاحظات إضافية"}</div>
+              <div style="font-size:0.86rem;">
+                <div>• العمر: <strong>${t.ageYears} سنوات</strong> | الحالة: <strong>${t.health}</strong></div>
+                <div>• تكلفة الشجرة منذ الزراعة: <strong>${fmtMoney(life.totalPerTree)}</strong> (متوسط سنوي: ${fmtMoney(life.annualAvgPerTree)})</div>
+              </div>
+              <div style="margin-top:10px; display:flex; justify-content:flex-end;">
+                <button class="btn btn-sm btn-light" onclick="openTreeModal(${idx})">✏️ تعديل</button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function renderInventory() {
+      const tbody = document.getElementById("inventoryTableBody");
+      const cards = document.getElementById("inventoryCards");
+
+      tbody.innerHTML = state.inventory
+        .map((inv, idx) => {
+          const consumed = getConsumedByItemName(inv.name);
+          const remaining = (Number(inv.totalQty) || 0) - consumed;
+          const unitPrice = getUnitPrice(inv);
+          const returnVal = remaining * unitPrice;
+          return `
+            <tr>
+              <td><strong>${inv.name}</strong></td>
+              <td><span class="badge badge-info">${inv.category}</span></td>
+              <td><input type="number" step="0.1" value="${inv.totalQty}" onchange="inlineInvChange(${idx}, 'totalQty', this.value)" /></td>
+              <td>${inv.unit}</td>
+              <td><input type="number" step="0.01" value="${inv.totalPrice}" onchange="inlineInvChange(${idx}, 'totalPrice', this.value)" /></td>
+              <td>${fmtMoney(unitPrice)}/${inv.unit}</td>
+              <td>${fmtNum(consumed)} ${inv.unit}</td>
+              <td><strong>${fmtNum(remaining)} ${inv.unit}</strong></td>
+              <td><strong>${fmtMoney(returnVal)}</strong></td>
+              <td style="white-space:nowrap;">
+                <button class="btn btn-sm btn-light" onclick="openInventoryModal(${idx})">✏️ تعديل</button>
+                <button class="btn btn-sm btn-danger" onclick="deleteItem('inventory', ${idx})">حذف</button>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      cards.innerHTML = state.inventory
+        .map((inv, idx) => {
+          const consumed = getConsumedByItemName(inv.name);
+          const remaining = (Number(inv.totalQty) || 0) - consumed;
+          const returnVal = remaining * getUnitPrice(inv);
+          return `
+            <div class="item-card">
+              <div class="item-card-top">
+                <div class="item-card-title">${inv.name}</div>
+                <span class="badge badge-info">${inv.category}</span>
+              </div>
+              <div class="item-card-grid">
+                <div>الكمية الكلية: <strong>${fmtNum(inv.totalQty)} ${inv.unit}</strong></div>
+                <div>السعر الكلي: <strong>${fmtMoney(inv.totalPrice)}</strong></div>
+                <div>المصروف: <strong>${fmtNum(consumed)} ${inv.unit}</strong></div>
+                <div>المتبقي: <strong>${fmtNum(remaining)} ${inv.unit}</strong></div>
+                <div>قيمة المرتجع: <strong>${fmtMoney(returnVal)}</strong></div>
+              </div>
+              <div class="item-card-actions">
+                <button class="btn btn-sm btn-light" onclick="openInventoryModal(${idx})">✏️ تعديل</button>
+                <button class="btn btn-sm btn-danger" onclick="deleteItem('inventory', ${idx})">حذف</button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function inlineInvChange(idx, field, val) {
+      state.inventory[idx][field] = Number(val) || 0;
+      saveState();
+    }
+
+    function renderOperations() {
+      const tbody = document.getElementById("operationsTableBody");
+      const cards = document.getElementById("operationsCards");
+
+      tbody.innerHTML = state.operations
+        .map((op, idx) => {
+          const totalConsumed = (Number(op.treeCount) || 0) * (Number(op.perTreeQty) || 0);
+          const cost = getOperationCost(op);
+          return `
+            <tr>
+              <td><input type="date" value="${op.date}" onchange="inlineOpChange(${idx}, 'date', this.value)" /></td>
+              <td>${op.category}</td>
+              <td><strong>${op.itemName}</strong></td>
+              <td><input type="number" value="${op.treeCount}" onchange="inlineOpChange(${idx}, 'treeCount', this.value)" /></td>
+              <td><input type="number" step="0.01" value="${op.perTreeQty}" onchange="inlineOpChange(${idx}, 'perTreeQty', this.value)" /></td>
+              <td><strong>${fmtNum(totalConsumed)}</strong></td>
+              <td><strong>${fmtMoney(cost)}</strong></td>
+              <td>${op.notes || "-"}</td>
+              <td style="white-space:nowrap;">
+                <button class="btn btn-sm btn-light" onclick="openOperationModal(${idx})">✏️ تعديل</button>
+                <button class="btn btn-sm btn-danger" onclick="deleteItem('operations', ${idx})">حذف</button>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      cards.innerHTML = state.operations
+        .map((op, idx) => {
+          const totalConsumed = (Number(op.treeCount) || 0) * (Number(op.perTreeQty) || 0);
+          const cost = getOperationCost(op);
+          return `
+            <div class="item-card">
+              <div class="item-card-top">
+                <div class="item-card-title">${op.itemName} (${op.category})</div>
+                <span>${op.date}</span>
+              </div>
+              <div class="item-card-grid">
+                <div>عدد الأشجار: <strong>${fmtNum(op.treeCount)}</strong></div>
+                <div>للشجرة الواحدة: <strong>${fmtNum(op.perTreeQty)}</strong></div>
+                <div>الإجمالي المصروف: <strong>${fmtNum(totalConsumed)}</strong></div>
+                <div>التكلفة: <strong>${fmtMoney(cost)}</strong></div>
+              </div>
+              <div style="font-size:0.85rem; color:var(--muted); margin-bottom:8px;">${op.notes || ""}</div>
+              <div class="item-card-actions">
+                <button class="btn btn-sm btn-light" onclick="openOperationModal(${idx})">✏️ تعديل</button>
+                <button class="btn btn-sm btn-danger" onclick="deleteItem('operations', ${idx})">حذف</button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function inlineOpChange(idx, field, val) {
+      state.operations[idx][field] = field === "date" ? val : Number(val) || 0;
+      saveState();
+    }
+
+    function renderTrees() {
+      const tbody = document.getElementById("treesTableBody");
+      const cards = document.getElementById("treesCards");
+
+      tbody.innerHTML = state.trees
+        .map((t, idx) => {
+          const life = getTreeLifecycleCostPerTree(t);
+          const badgeClass =
+            t.growthResult === "إيجابي"
+              ? "badge-pos"
+              : t.growthResult === "سلبي"
+              ? "badge-neg"
+              : "badge-bal";
+          return `
+            <tr>
+              <td><strong>${fmtNum(t.count)}</strong></td>
+              <td><strong>${t.variety}</strong></td>
+              <td>${t.ageYears} سنة</td>
+              <td>${t.health}</td>
+              <td>${t.flowering}</td>
+              <td>${t.ripening}</td>
+              <td>${t.fruiting}</td>
+              <td><span class="badge ${badgeClass}">${t.growthResult}</span></td>
+              <td>${fmtMoney(t.plantingCostPerTree)}</td>
+              <td><strong>${fmtMoney(life.totalPerTree)}</strong></td>
+              <td style="white-space:nowrap;">
+                <button class="btn btn-sm btn-light" onclick="openTreeModal(${idx})">✏️ تعديل</button>
+                <button class="btn btn-sm btn-danger" onclick="deleteItem('trees', ${idx})">حذف</button>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      cards.innerHTML = state.trees
+        .map((t, idx) => {
+          const life = getTreeLifecycleCostPerTree(t);
+          const badgeClass =
+            t.growthResult === "إيجابي"
+              ? "badge-pos"
+              : t.growthResult === "سلبي"
+              ? "badge-neg"
+              : "badge-bal";
+          return `
+            <div class="item-card">
+              <div class="item-card-top">
+                <div class="item-card-title">${t.variety} (${fmtNum(t.count)} شجرة)</div>
+                <span class="badge ${badgeClass}">نمو ${t.growthResult}</span>
+              </div>
+              <div class="item-card-grid">
+                <div>العمر: <strong>${t.ageYears} سنة</strong></div>
+                <div>الصحة: <strong>${t.health}</strong></div>
+                <div>الإزهار: <strong>${t.flowering}</strong></div>
+                <div>النضج: <strong>${t.ripening}</strong></div>
+                <div>الثمار: <strong>${t.fruiting}</strong></div>
+                <div>تكلفة الشجرة منذ الزراعة: <strong>${fmtMoney(life.totalPerTree)}</strong></div>
+              </div>
+              <div class="item-card-actions">
+                <button class="btn btn-sm btn-light" onclick="openTreeModal(${idx})">✏️ تعديل</button>
+                <button class="btn btn-sm btn-danger" onclick="deleteItem('trees', ${idx})">حذف</button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function renderExpenses() {
+      const tbody = document.getElementById("expensesTableBody");
+      const cards = document.getElementById("expensesCards");
+
+      tbody.innerHTML = state.expenses
+        .map((ex, idx) => {
+          const total = (Number(ex.donums) || 0) * (Number(ex.pricePerDonum) || 0);
+          return `
+            <tr>
+              <td><span class="badge badge-info">${ex.category}</span></td>
+              <td><strong>${ex.farmingType}</strong></td>
+              <td><input type="number" step="0.1" value="${ex.donums}" onchange="inlineExpChange(${idx}, 'donums', this.value)" /></td>
+              <td><input type="number" step="0.01" value="${ex.pricePerDonum}" onchange="inlineExpChange(${idx}, 'pricePerDonum', this.value)" /></td>
+              <td><strong>${fmtMoney(total)}</strong></td>
+              <td>${ex.date || ""} — ${ex.notes || ""}</td>
+              <td style="white-space:nowrap;">
+                <button class="btn btn-sm btn-light" onclick="openExpenseModal(${idx})">✏️ تعديل</button>
+                <button class="btn btn-sm btn-danger" onclick="deleteItem('expenses', ${idx})">حذف</button>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      cards.innerHTML = state.expenses
+        .map((ex, idx) => {
+          const total = (Number(ex.donums) || 0) * (Number(ex.pricePerDonum) || 0);
+          return `
+            <div class="item-card">
+              <div class="item-card-top">
+                <div class="item-card-title">${ex.farmingType}</div>
+                <span class="badge badge-info">${ex.category}</span>
+              </div>
+              <div class="item-card-grid">
+                <div>الدونمات: <strong>${fmtNum(ex.donums)} دونم</strong></div>
+                <div>سعر الدونم: <strong>${fmtMoney(ex.pricePerDonum)}</strong></div>
+                <div>الإجمالي: <strong>${fmtMoney(total)}</strong></div>
+                <div>التاريخ: <strong>${ex.date || "-"}</strong></div>
+              </div>
+              <div style="font-size:0.85rem; color:var(--muted); margin-bottom:8px;">${ex.notes || ""}</div>
+              <div class="item-card-actions">
+                <button class="btn btn-sm btn-light" onclick="openExpenseModal(${idx})">✏️ تعديل</button>
+                <button class="btn btn-sm btn-danger" onclick="deleteItem('expenses', ${idx})">حذف</button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function inlineExpChange(idx, field, val) {
+      state.expenses[idx][field] = Number(val) || 0;
+      saveState();
+    }
+
+    function buildShareText() {
+      const cost = Number(state.field.cost) || 0;
+      const revenue = Number(state.field.revenue) || 0;
+      const years = Math.max(1, Number(state.field.years) || 1);
+      const profit = revenue - cost;
+      const profitPct = cost > 0 ? ((profit / cost) * 100).toFixed(2) : "0.00";
+      const annualPct = (Number(profitPct) / years).toFixed(2);
+      const totalTrees = getTotalTrees();
+      const profitPerTree = totalTrees > 0 ? profit / totalTrees : 0;
+
+      const invLines = state.inventory
+        .map((inv) => {
+          const consumed = getConsumedByItemName(inv.name);
+          const rem = (Number(inv.totalQty) || 0) - consumed;
+          const retVal = rem * getUnitPrice(inv);
+          return `• [${inv.category}] ${inv.name}: الكلي ${fmtNum(inv.totalQty)} ${inv.unit} | المصروف ${fmtNum(consumed)} | المتبقي ${fmtNum(rem)} | المرتجع ${fmtMoney(retVal)}`;
+        })
+        .join("\n");
+
+      const treeLines = state.trees
+        .map((t) => {
+          const life = getTreeLifecycleCostPerTree(t);
+          return `• ${t.variety}: ${fmtNum(t.count)} شجرة | العمر ${t.ageYears} سنة | الصحة: ${t.health} | الإزهار: ${t.flowering} | النضج: ${t.ripening} | الثمار: ${t.fruiting} | النمو: ${t.growthResult} | تكلفة الشجرة منذ الزراعة: ${fmtMoney(life.totalPerTree)}`;
+        })
+        .join("\n");
+
+      const expLines = state.expenses
+        .map((e) => {
+          const tot = (Number(e.donums) || 0) * (Number(e.pricePerDonum) || 0);
+          return `• [${e.category}] ${e.farmingType}: ${fmtNum(e.donums)} دونم × ${fmtMoney(e.pricePerDonum)} = ${fmtMoney(tot)}`;
+        })
+        .join("\n");
+
+      return [
+        `🌱 نظام خدمة الزراعة — المهندس ايهاب | المبرمج عدي الشامي`,
+        `🌾 الحقل: ${state.field.name} | المساحة: ${fmtNum(state.field.area)} ${state.field.unit} | إجمالي الأشجار: ${fmtNum(totalTrees)}`,
+        `💰 التكاليف: ${fmtMoney(cost)} | الإيرادات: ${fmtMoney(revenue)} | صافي الربح: ${fmtMoney(profit)} (${profitPct}%)`,
+        `📊 نسبة الإفادة السنوية: ${annualPct}% | ربح كل شجرة: ${fmtMoney(profitPerTree)}`,
+        ``,
+        `📦 المخزون والمرتجع:`,
+        invLines || "لا يوجد",
+        ``,
+        `🌳 الأشجار والمراحل والنمو:`,
+        treeLines || "لا يوجد",
+        ``,
+        `🚜 المصاريف والفلاحة:`,
+        expLines || "لا يوجد"
+      ].join("\n");
+    }
+
+    async function shareReport() {
+      const text = buildShareText();
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: "تقرير نظام خدمة الزراعة — المهندس ايهاب", text });
+          showToast("تمت مشاركة المعلومات بنجاح");
+          return;
+        } catch {}
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast("تم نسخ تقرير المعلومات المضافة جاهزاً للمشاركة");
+      } catch {
+        showToast("تعذر النسخ التلقائي");
+      }
+    }
+
+    function openModal(title, htmlFields, onSave) {
+      document.getElementById("modalTitle").textContent = title;
+      document.getElementById("modalBody").innerHTML = htmlFields;
+      modalSaveHandler = onSave;
+      document.getElementById("modalSaveBtn").onclick = () => {
+        onSave();
+        closeModal();
+      };
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("modalBackdrop").classList.remove("open");
+      modalSaveHandler = null;
+    }
+
+    function openInventoryModal(idx) {
+      const item = idx !== null ? state.inventory[idx] : { name: "", category: "سماد", totalQty: 100, unit: "كغ", totalPrice: 200 };
+      openModal(
+        idx !== null ? "تعديل صنف في المخزون" : "إضافة صنف للمخزون",
+        `
+          <div class="field"><label>اسم الصنف</label><input id="m_name" value="${item.name}" /></div>
+          <div class="field"><label>البند</label><select id="m_cat"><option ${item.category === "سماد" ? "selected" : ""}>سماد</option><option ${item.category === "مبيد" ? "selected" : ""}>مبيد</option></select></div>
+          <div class="field"><label>الكمية الكلية</label><input id="m_qty" type="number" step="0.1" value="${item.totalQty}" /></div>
+          <div class="field"><label>الوحدة</label><input id="m_unit" value="${item.unit}" /></div>
+          <div class="field"><label>سعر الكمية الكلية ($)</label><input id="m_price" type="number" step="0.01" value="${item.totalPrice}" /></div>
+        `,
+        () => {
+          const updated = {
+            id: item.id || Date.now(),
+            name: document.getElementById("m_name").value.trim() || "صنف جديد",
+            category: document.getElementById("m_cat").value,
+            totalQty: Number(document.getElementById("m_qty").value) || 0,
+            unit: document.getElementById("m_unit").value.trim() || "كغ",
+            totalPrice: Number(document.getElementById("m_price").value) || 0
+          };
+          if (idx !== null) state.inventory[idx] = updated;
+          else state.inventory.push(updated);
+          saveState();
+          showToast("تم حفظ بيانات المخزون");
+        }
+      );
+    }
+
+    function openOperationModal(idx) {
+      const firstItem = state.inventory[0] ? state.inventory[0].name : "سماد أزوتي";
+      const op = idx !== null ? state.operations[idx] : { date: "2026-05-01", category: "سماد", itemName: firstItem, treeCount: 100, perTreeQty: 0.5, notes: "" };
+      const optionsHtml = state.inventory
+        .map((i) => `<option value="${i.name}" ${i.name === op.itemName ? "selected" : ""}>${i.name}</option>`)
+        .join("");
+
+      openModal(
+        idx !== null ? "تعديل عملية رش أو تسميد" : "إضافة عملية رش أو تسميد",
+        `
+          <div class="field"><label>التاريخ</label><input id="m_date" type="date" value="${op.date}" /></div>
+          <div class="field"><label>البند</label><select id="m_cat"><option ${op.category === "سماد" ? "selected" : ""}>سماد</option><option ${op.category === "مبيد" ? "selected" : ""}>مبيد</option></select></div>
+          <div class="field"><label>الصنف</label><select id="m_item">${optionsHtml}</select></div>
+          <div class="field"><label>عدد الأشجار</label><input id="m_trees" type="number" value="${op.treeCount}" /></div>
+          <div class="field"><label>الكمية للشجرة الواحدة</label><input id="m_per" type="number" step="0.01" value="${op.perTreeQty}" /></div>
+          <div class="field"><label>ملاحظات</label><input id="m_notes" value="${op.notes || ""}" /></div>
+        `,
+        () => {
+          const updated = {
+            id: op.id || Date.now(),
+            date: document.getElementById("m_date").value,
+            category: document.getElementById("m_cat").value,
+            itemName: document.getElementById("m_item").value,
+            treeCount: Number(document.getElementById("m_trees").value) || 0,
+            perTreeQty: Number(document.getElementById("m_per").value) || 0,
+            notes: document.getElementById("m_notes").value.trim()
+          };
+          if (idx !== null) state.operations[idx] = updated;
+          else state.operations.push(updated);
+          saveState();
+          showToast("تم حفظ عملية الرش/التسميد");
+        }
+      );
+    }
+
+    function openTreeModal(idx) {
+      const t = idx !== null ? state.trees[idx] : {
+        count: 100, variety: "صنف جديد", ageYears: 2, health: "جيدة",
+        flowering: "ربيع", ripening: "صيف/خريف", fruiting: "جيد",
+        growthResult: "إيجابي", growthNotes: "", plantingCostPerTree: 5, extraCarePerTree: 1
+      };
+      openModal(
+        idx !== null ? "تعديل بيانات الأشجار والنمو" : "إضافة مجموعة أشجار",
+        `
+          <div class="field"><label>عدد الأشجار</label><input id="t_count" type="number" value="${t.count}" /></div>
+          <div class="field"><label>نوع الصنف</label><input id="t_var" value="${t.variety}" /></div>
+          <div class="field"><label>العمر (بالسنوات)</label><input id="t_age" type="number" step="0.5" value="${t.ageYears}" /></div>
+          <div class="field"><label>الحالة الصحية</label><input id="t_health" value="${t.health}" /></div>
+          <div class="field"><label>فترة الإزهار</label><input id="t_flow" value="${t.flowering}" /></div>
+          <div class="field"><label>فترة النضج</label><input id="t_ripe" value="${t.ripening}" /></div>
+          <div class="field"><label>فترة الثمار</label><input id="t_fruit" value="${t.fruiting}" /></div>
+          <div class="field"><label>نتيجة التحسن في النمو</label><select id="t_growth"><option ${t.growthResult === "إيجابي" ? "selected" : ""}>إيجابي</option><option ${t.growthResult === "سلبي" ? "selected" : ""}>سلبي</option><option ${t.growthResult === "متوازن" ? "selected" : ""}>متوازن</option></select></div>
+          <div class="field"><label>تكلفة التأسيس/الغرس للشجرة ($)</label><input id="t_plant" type="number" step="0.1" value="${t.plantingCostPerTree}" /></div>
+          <div class="field"><label>عناية إضافية سابقة للشجرة ($)</label><input id="t_extra" type="number" step="0.1" value="${t.extraCarePerTree}" /></div>
+          <div class="field" style="grid-column:1/-1;"><label>ملاحظات النمو</label><input id="t_notes" value="${t.growthNotes || ""}" /></div>
+        `,
+        () => {
+          const updated = {
+            id: t.id || Date.now(),
+            count: Number(document.getElementById("t_count").value) || 0,
+            variety: document.getElementById("t_var").value.trim() || "صنف غير محدد",
+            ageYears: Math.max(0.5, Number(document.getElementById("t_age").value) || 1),
+            health: document.getElementById("t_health").value.trim() || "جيدة",
+            flowering: document.getElementById("t_flow").value.trim() || "-",
+            ripening: document.getElementById("t_ripe").value.trim() || "-",
+            fruiting: document.getElementById("t_fruit").value.trim() || "-",
+            growthResult: document.getElementById("t_growth").value,
+            plantingCostPerTree: Number(document.getElementById("t_plant").value) || 0,
+            extraCarePerTree: Number(document.getElementById("t_extra").value) || 0,
+            growthNotes: document.getElementById("t_notes").value.trim()
+          };
+          if (idx !== null) state.trees[idx] = updated;
+          else state.trees.push(updated);
+          saveState();
+          showToast("تم حفظ بيانات الأشجار");
+        }
+      );
+    }
+
+    function openExpenseModal(idx) {
+      const ex = idx !== null ? state.expenses[idx] : { category: "فلاحة", farmingType: "فلاحة", donums: 10, pricePerDonum: 20, date: "2026-04-01", notes: "" };
+      openModal(
+        idx !== null ? "تعديل بند مصروف / فلاحة" : "إضافة بند مصروف / فلاحة",
+        `
+          <div class="field"><label>البند</label><input id="e_cat" value="${ex.category}" /></div>
+          <div class="field"><label>نوع الفلاحة أو الخدمة</label><input id="e_type" value="${ex.farmingType}" /></div>
+          <div class="field"><label>عدد الدونمات</label><input id="e_don" type="number" step="0.1" value="${ex.donums}" /></div>
+          <div class="field"><label>سعر الدونم ($)</label><input id="e_price" type="number" step="0.01" value="${ex.pricePerDonum}" /></div>
+          <div class="field"><label>التاريخ</label><input id="e_date" type="date" value="${ex.date || ""}" /></div>
+          <div class="field"><label>ملاحظات</label><input id="e_notes" value="${ex.notes || ""}" /></div>
+        `,
+        () => {
+          const updated = {
+            id: ex.id || Date.now(),
+            category: document.getElementById("e_cat").value.trim() || "فلاحة",
+            farmingType: document.getElementById("e_type").value.trim() || "فلاحة",
+            donums: Number(document.getElementById("e_don").value) || 0,
+            pricePerDonum: Number(document.getElementById("e_price").value) || 0,
+            date: document.getElementById("e_date").value,
+            notes: document.getElementById("e_notes").value.trim()
+          };
+          if (idx !== null) state.expenses[idx] = updated;
+          else state.expenses.push(updated);
+          saveState();
+          showToast("تم حفظ بند المصروف");
+        }
+      );
+    }
+
+    function deleteItem(section, idx) {
+      state[section].splice(idx, 1);
+      saveState();
+      showToast("تم حذف البند");
+    }
+
+    function resetDemoData() {
+      const keepAuth = { ...state.auth };
+      state = cloneDefault();
+      state.auth = keepAuth;
+      saveState();
+      showToast("تمت استعادة المثال الافتراضي");
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "agricultural-service-system.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("تم تصدير ملف JSON");
+    }
+
+    function importJSON(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const base = cloneDefault();
+          const parsed = JSON.parse(reader.result);
+          state = {
+            ...base,
+            ...parsed,
+            auth: { ...base.auth, ...(parsed.auth || {}) },
+            field: { ...base.field, ...(parsed.field || {}) }
+          };
+          saveState();
+          showToast("تم استيراد البيانات بنجاح");
+        } catch {
+          showToast("ملف JSON غير صالح");
+        }
+      };
+      reader.readAsText(file);
+      ev.target.value = "";
+    }
+
+    function renderAll() {
+      renderKPIs();
+      renderProfitSummary();
+      renderGrowthCards();
+      renderInventory();
+      renderOperations();
+      renderTrees();
+      renderExpenses();
+    }
+
+    syncAuthVisibility();
+  </script>
+</body>
+</html>
