@@ -1,0 +1,2569 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة تحكم RADIUS - إدارة بطاقات MikroTik والحسابات</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --sidebar-bg: #232735;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #3b82f6;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #e11d48;
+      --border: #cbd5e1;
+      --pill-bg: #ffffff;
+      --pill-text: #0f172a;
+    }
+
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+    body.logged-out .sidebar, body.logged-out .main { display: none !important; }
+
+    .login-screen {
+      display: none; width: 100%; min-height: 100vh; background: #e2e8f0;
+      align-items: center; justify-content: center; padding: 18px;
+    }
+    body.logged-out .login-screen { display: flex; }
+
+    .login-card {
+      width: 100%; max-width: 400px; background: #ffffff; border-radius: 16px;
+      padding: 24px 20px; border: 1px solid #cbd5e1; box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12);
+    }
+    .login-card h2 { margin: 0 0 6px; font-size: 20px; color: #0f172a; text-align: center; }
+    .login-card p { margin: 0 0 18px; font-size: 12.5px; color: #475569; text-align: center; }
+    .login-field { margin-bottom: 13px; }
+    .login-btn {
+      width: 100%; padding: 12px; border: none; border-radius: 22px; background: #e11d48;
+      color: #ffffff; font-size: 14px; font-weight: 800; cursor: pointer; margin-top: 6px;
+    }
+    .login-msg { margin-top: 10px; font-size: 12.5px; font-weight: 700; color: #b91c1c; text-align: center; min-height: 18px; }
+    .login-hint {
+      margin-top: 10px; font-size: 11.5px; color: #64748b; text-align: center;
+      background: #f8fafc; padding: 8px; border-radius: 10px; border: 1px dashed #cbd5e1;
+    }
+
+    .toast-banner {
+      display: none; background: #0f172a; color: #ffffff; padding: 10px 14px; border-radius: 10px;
+      margin-bottom: 12px; font-size: 13px; font-weight: 700; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .toast-banner.show { display: flex; }
+
+    .sidebar {
+      width: 245px; flex-shrink: 0; background: var(--sidebar-bg); color: #f8fafc;
+      border-left: 1px solid #1b1f2b; padding: 12px 10px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto;
+    }
+    body.menu-collapsed .sidebar { display: none; }
+
+    .sidebar-top-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 4px 6px 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); margin-bottom: 6px;
+    }
+    .brand { font-size: 15px; font-weight: 800; color: #ffffff; line-height: 1.2; }
+    .brand span { display: block; font-size: 11px; color: #94a3b8; font-weight: normal; margin-top: 2px; }
+
+    .drawer-close-circle {
+      width: 32px; height: 32px; border-radius: 50%; border: none; background: #e11d48;
+      color: #ffffff; font-size: 15px; font-weight: 800; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+
+    .menu-group-btn {
+      width: 100%; background: rgba(255, 255, 255, 0.04); color: #f1f5f9; border: none; border-radius: 8px;
+      padding: 10px; font-size: 13px; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; text-align: right;
+    }
+    .menu-group-btn:hover { background: rgba(255, 255, 255, 0.1); }
+    .menu-group-left { display: inline-flex; align-items: center; gap: 8px; }
+    .menu-caret { font-size: 11px; color: #cbd5e1; }
+
+    .menu-sublist { display: flex; flex-direction: column; gap: 3px; padding: 4px 18px 8px 6px; }
+    .menu-sublist.collapsed { display: none; }
+
+    .sub-nav-btn {
+      background: transparent; color: #cbd5e1; border: none; border-radius: 7px;
+      padding: 8px 10px; font-size: 12.5px; font-weight: 600; text-align: right; cursor: pointer;
+    }
+    .sub-nav-btn:hover, .sub-nav-btn.active { background: rgba(225, 29, 72, 0.22); color: #ffffff; font-weight: 700; }
+
+    .main { flex: 1; padding: 16px; overflow-y: auto; background: #ffffff; min-width: 0; }
+
+    .top-sys-bar {
+      background: #ffffff; color: #0f172a; border-radius: 10px; padding: 10px 14px; margin-bottom: 12px;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; border: 1px solid var(--border);
+    }
+    .sys-user-box { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .menu-toggle-pill {
+      background: #232735; color: #ffffff; border: none; border-radius: 8px;
+      padding: 8px 12px; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .sys-avatar {
+      width: 40px; height: 40px; border-radius: 50%; background: #e2e8f0; color: #334155;
+      display: inline-flex; align-items: center; justify-content: center; font-size: 20px; cursor: pointer;
+    }
+    .sys-role { font-weight: 800; font-size: 13px; line-height: 1.25; color: #1e293b; cursor: pointer; }
+    .sys-clock-box { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; color: #1e293b; direction: ltr; }
+    .sys-search-wrap input {
+      background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1;
+      border-radius: 20px; padding: 7px 14px; width: 210px; font-size: 12.5px;
+    }
+
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px; }
+    .status-badge {
+      background: rgba(16, 185, 129, 0.12); color: #047857; border: 1px solid rgba(16, 185, 129, 0.45);
+      padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 700;
+    }
+    .status-badge.reconnecting {
+      background: rgba(245, 158, 11, 0.16); color: #b45309; border-color: rgba(245, 158, 11, 0.55);
+    }
+
+    .cards-top-banner {
+      background: #ffffff; border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px;
+      margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .stat-card {
+      background: #ffffff; padding: 12px 13px; border-radius: 10px;
+      border: 1px solid var(--border); box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    }
+    .stat-card.accent-blue { border-right: 4px solid #3b82f6; }
+    .stat-card.accent-rose { border-right: 4px solid #e11d48; }
+    .stat-card.accent-amber { border-right: 4px solid #f59e0b; }
+    .stat-card.accent-green { border-right: 4px solid #10b981; }
+    .stat-card.accent-slate { border-right: 4px solid #64748b; }
+    .stat-card h4 { margin: 0 0 5px; color: #475569; font-size: 12px; line-height: 1.3; }
+    .stat-card .num { font-size: 20px; font-weight: 800; }
+
+    .section { display: none; }
+    .section.active { display: block; }
+    .ui-box { background: #ffffff; border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 16px; }
+
+    .add-card-page {
+      background: #d1d5db; color: #0f172a; border-radius: 14px;
+      padding: 18px 16px 24px; border: 1px solid #cbd5e1; margin-bottom: 16px;
+    }
+    .add-card-page-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; gap: 10px; }
+    .add-card-page-title { font-size: 16px; font-weight: 800; color: #0f172a; margin: 0; }
+    .back-circle-btn {
+      width: 42px; height: 42px; border-radius: 50%; border: none; background: #e11d48;
+      color: #ffffff; font-size: 18px; font-weight: 800; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+
+    .form-2col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; margin-bottom: 12px; }
+    .form-field-full { margin-bottom: 12px; }
+    .add-card-page label { color: #0f172a; font-weight: 800; font-size: 13px; margin-bottom: 6px; text-align: right; }
+
+    .pill-input, .pill-select {
+      width: 100%; background: var(--pill-bg) !important; color: var(--pill-text) !important;
+      border: 1px solid #cbd5e1 !important; border-radius: 22px !important;
+      padding: 10px 16px !important; font-size: 13.5px !important; box-shadow: 0 2px 5px rgba(15, 23, 42, 0.06);
+    }
+
+    .allowed-profiles-box {
+      background: #ffffff; border: 1px solid #cbd5e1; border-radius: 14px; padding: 12px;
+      min-height: 92px; display: flex; flex-wrap: wrap; gap: 8px; align-content: flex-start; margin-bottom: 10px;
+    }
+    .allowed-chip {
+      display: inline-flex; align-items: center; gap: 8px; background: #10b981;
+      color: #ffffff; font-weight: 700; font-size: 12.5px; padding: 6px 12px; border-radius: 18px; direction: ltr;
+    }
+    .allowed-chip-x {
+      background: transparent; border: none; color: #ffffff;
+      font-weight: 900; font-size: 13px; cursor: pointer; padding: 0 2px; line-height: 1;
+    }
+    .allowed-add-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .allowed-add-row select, .allowed-add-row input {
+      flex: 1; min-width: 150px; background: #ffffff !important; color: #0f172a !important;
+      border-radius: 20px !important; padding: 8px 14px !important;
+    }
+    .add-card-submit-bar { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+    .share-box { background: #f8fafc; border: 1px dashed #94a3b8; border-radius: 12px; padding: 12px; margin-top: 16px; }
+
+    .ui-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    .ui-side-controls { display: flex; flex-direction: column; gap: 5px; }
+    .ui-circle-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .circle-btn {
+      min-width: 54px; height: 54px; padding: 0 10px; border-radius: 27px; border: none; color: #fff;
+      font-weight: 800; font-size: 11px; cursor: pointer; display: inline-flex; flex-direction: column;
+      align-items: center; justify-content: center; line-height: 1.15; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
+    }
+    .c-rose { background: #e11d48; }
+    .c-pink { background: #db2777; }
+    .c-indigo { background: #4338ca; font-size: 15px; }
+    .c-blue { background: #2563eb; }
+    .c-emerald { background: #059669; }
+    .c-slate { background: #334155; }
+
+    .person-action-bar {
+      display: none; background: #f8fafc; color: #0f172a; border: 1px solid #cbd5e1;
+      border-top: 3px solid #e11d48; border-radius: 10px; padding: 10px 14px; margin-bottom: 12px;
+      align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    }
+    .person-action-bar.open { display: flex; }
+    .person-meta { font-size: 12.5px; font-weight: 700; color: #1e293b; line-height: 1.5; }
+    .person-meta span { color: #1d4ed8; }
+    .icon-action-strip { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .sq-act {
+      width: 34px; height: 34px; border-radius: 8px; border: none; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; padding: 0;
+    }
+    .act-view { background: #fde047; color: #0f172a; }
+    .act-edit { background: #93c5fd; color: #0f172a; }
+    .act-kick { background: #facc15; color: #0f172a; }
+    .act-renew { background: #818cf8; color: #ffffff; }
+    .act-disc { background: #34d399; color: #0f172a; }
+    .act-del { background: #f87171; color: #ffffff; }
+
+    .columns-drawer-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.38);
+      display: none; justify-content: flex-end; z-index: 998;
+    }
+    .columns-drawer-backdrop.open { display: flex; }
+    .columns-drawer {
+      width: 100%; max-width: 390px; height: 100%; background: #ffffff; color: #0f172a;
+      display: flex; flex-direction: column; box-shadow: -10px 0 30px rgba(15, 23, 42, 0.18);
+    }
+    .columns-drawer-top {
+      background: #272c3a; color: #ffffff; padding: 14px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0;
+    }
+    .columns-drawer-title { font-size: 16px; font-weight: 800; margin: 0; }
+    .return-pill-btn {
+      background: #e11d48; color: #ffffff; border: none; border-radius: 20px;
+      padding: 6px 16px; font-size: 13px; font-weight: 800; cursor: pointer;
+    }
+    .columns-drawer-body {
+      padding: 14px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 8px; background: #ffffff;
+    }
+    .custom-col-creator {
+      background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px;
+      padding: 10px; margin-bottom: 6px; display: flex; gap: 6px; flex-wrap: wrap;
+    }
+    .custom-col-creator input { flex: 1; min-width: 130px; border-radius: 18px; padding: 7px 12px; font-size: 12px; }
+    .col-toggle-row { display: flex; align-items: center; gap: 6px; }
+    .col-switch-pill {
+      flex: 1; border: none; border-radius: 22px; padding: 9px 14px; color: #ffffff;
+      font-size: 13px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+    }
+    .col-switch-pill.on { background: #38b000; }
+    .col-switch-pill.off { background: #9ca3af; }
+    .col-switch-knob { width: 22px; height: 22px; border-radius: 50%; background: #ffffff; flex-shrink: 0; }
+    .col-switch-pill.off .col-switch-knob { transform: translateX(-12px); }
+    .remove-custom-col-btn {
+      width: 30px; height: 30px; border-radius: 50%; border: none;
+      background: #fee2e2; color: #b91c1c; font-weight: 800; cursor: pointer; flex-shrink: 0;
+    }
+
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 12px; align-items: end; }
+    .collapsible-panel {
+      display: none; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;
+      background: #f8fafc; padding: 12px; border-radius: 9px; border: 1px solid var(--border); margin-bottom: 12px;
+    }
+    .collapsible-panel.open { display: grid; }
+
+    label { display: block; font-size: 12px; color: #334155; font-weight: 700; margin-bottom: 5px; }
+    input, select, textarea {
+      width: 100%; padding: 8px 10px; border-radius: 8px;
+      border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; font-size: 13px;
+    }
+
+    .btn { padding: 8px 12px; border: none; border-radius: 7px; cursor: pointer; font-weight: 700; font-size: 12px; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-warning { background: var(--warning); color: #0f172a; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-muted { background: #e2e8f0; color: #1e293b; }
+    .btn-sm { padding: 5px 8px; font-size: 11px; margin: 1px; }
+
+    .sheet-wrap { background: #ffffff; color: #0f172a; border-radius: 10px; overflow-x: auto; border: 1px solid #cbd5e1; }
+    .sheet-table { width: 100%; border-collapse: collapse; margin: 0; min-width: 700px; }
+    .sheet-table th, .sheet-table td {
+      color: #0f172a; border-bottom: 1px solid #e2e8f0; padding: 8px 7px;
+      text-align: center; font-size: 12.5px; vertical-align: middle; white-space: nowrap;
+    }
+    .sheet-table thead tr.col-title-row th {
+      background: #ffffff; color: #1e293b; font-weight: 800; border-bottom: none; padding-bottom: 4px;
+    }
+    .sheet-table thead tr.col-filter-row th {
+      background: #ffffff; padding-top: 2px; padding-bottom: 8px; border-bottom: 2px solid #e2e8f0;
+    }
+    .col-mini-input {
+      background: #ffffff !important; color: #0f172a !important; border: 1px solid #cbd5e1 !important;
+      border-radius: 14px !important; padding: 4px 8px !important; font-size: 11.5px !important; text-align: center; min-width: 72px;
+    }
+    .sheet-table tr:hover td { background: #f8fafc; }
+    .sheet-table tr.selected-person td { background: #93c5fd !important; font-weight: 700; }
+    .sheet-link { color: #1d4ed8; text-decoration: underline; font-weight: 700; cursor: pointer; }
+
+    .badge { padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: 700; display: inline-block; }
+    .badge-unused { background: #dbeafe; color: #1d4ed8; }
+    .badge-active { background: #d1fae5; color: #047857; }
+    .badge-expiring { background: #fef3c7; color: #b45309; }
+    .badge-expired { background: #fee2e2; color: #b91c1c; }
+    .badge-online { background: #d1fae5; color: #047857; }
+    .badge-offline { background: #e2e8f0; color: #475569; }
+    .badge-pause { background: #fef3c7; color: #b45309; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 999;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 540px; background: #ffffff; color: #0f172a;
+      border: 1px solid #cbd5e1; border-radius: 14px; padding: 18px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.18); max-height: 90vh; overflow-y: auto;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; margin-bottom: 14px; border-bottom: 1px solid #e2e8f0; }
+    .modal-head h3 { margin: 0; font-size: 16px; }
+    .modal-close { background: transparent; border: none; color: #475569; font-size: 20px; cursor: pointer; line-height: 1; }
+    .modal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+
+    .print-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+    .voucher { background: #fff; color: #0f172a; border: 2px dashed #475569; border-radius: 8px; padding: 12px; text-align: center; }
+    .voucher h4 { margin: 0 0 6px; color: #1d4ed8; font-size: 15px; }
+    .voucher .code {
+      background: #f1f5f9; padding: 6px; border-radius: 6px;
+      font-family: monospace; font-size: 13.5px; font-weight: bold; margin: 6px 0;
+    }
+    .voucher small { color: #475569; display: block; line-height: 1.45; }
+
+    pre {
+      background: #f8fafc; padding: 14px; border-radius: 8px; overflow-x: auto;
+      direction: ltr; text-align: left; color: #0369a1; border: 1px solid #cbd5e1; margin: 0;
+    }
+
+    @media (max-width: 768px) {
+      body { flex-direction: column; }
+      .sidebar { width: 100%; max-height: 300px; border-left: none; border-bottom: 2px solid #1b1f2b; }
+      .main { width: 100%; padding: 12px; }
+      .form-2col { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      body { background: #fff; color: #000; }
+      .sidebar, .login-screen, .header, .top-sys-bar, .no-print, .modal-backdrop, .columns-drawer-backdrop { display: none !important; }
+      .main { padding: 0; }
+      .ui-box { border: none; padding: 0; background: #fff; }
+    }
+  </style>
+</head><body>
+
+  <div class="login-screen" id="loginScreen">
+    <div class="login-card">
+      <h2>تسجيل الدخول إلى النظام</h2>
+      <p>أدخل بيانات الحساب للوصول إلى لوحة إدارة RADIUS</p>
+
+      <div class="login-field">
+        <label for="loginUsernameInput">اسم المستخدم</label>
+        <input type="text" id="loginUsernameInput" class="pill-input" placeholder="أدخل اسم المستخدم" />
+      </div>
+
+      <div class="login-field">
+        <label for="loginPasswordInput">كلمة المرور</label>
+        <input type="password" id="loginPasswordInput" class="pill-input" placeholder="أدخل كلمة المرور" />
+      </div>
+
+      <button type="button" class="login-btn" id="loginSubmitBtn">دخول</button>
+
+      <div class="login-msg" id="loginMsg"></div>
+      <div class="login-hint" id="loginDefaultHint"></div>
+    </div>
+  </div>
+
+  <aside class="sidebar no-print" id="mainSidebar">
+    <div class="sidebar-top-row">
+      <div class="brand">
+        RADIUS Mgr
+        <span>إدارة الشبكة</span>
+      </div>
+      <button type="button" class="drawer-close-circle" title="إخفاء القائمة" id="sidebarCloseBtn">‹</button>
+    </div>
+
+    <button type="button" class="menu-group-btn" data-tab="dashboard" onclick="goTab('dashboard', this)">
+      <span class="menu-group-left">🏠 الرئيسية</span>
+    </button>
+
+    <button type="button" class="menu-group-btn" onclick="toggleSubmenu('subAccounts', this)">
+      <span class="menu-group-left">👥 الحسابات</span>
+      <span class="menu-caret">⌃</span>
+    </button>
+    <div class="menu-sublist" id="subAccounts">
+      <button type="button" class="sub-nav-btn active" data-tab="dashboard" onclick="goTab('dashboard', this, 'all')">حسابات المستخدمين</button>
+      <button type="button" class="sub-nav-btn" data-tab="dashboard" onclick="goTab('dashboard', this, 'online')">الجلسات المتصلة</button>
+      <button type="button" class="sub-nav-btn" data-tab="add-card" onclick="goTab('add-card', this)">إضافة</button>
+    </div>
+
+    <button type="button" class="menu-group-btn" onclick="toggleSubmenu('subCards', this)">
+      <span class="menu-group-left">💳 البطاقات</span>
+      <span class="menu-caret">⌃</span>
+    </button>
+    <div class="menu-sublist" id="subCards">
+      <button type="button" class="sub-nav-btn" data-tab="dashboard" onclick="goTab('dashboard', this, 'unused')">مجموعات البطاقات</button>
+      <button type="button" class="sub-nav-btn" data-tab="dashboard" onclick="goTab('dashboard', this, 'all')">جميع البطاقات</button>
+      <button type="button" class="sub-nav-btn" data-tab="add-card" onclick="goTab('add-card', this)">توليد مجموعة بطاقات</button>
+    </div>
+
+    <button type="button" class="menu-group-btn" onclick="toggleSubmenu('subProfiles', this)">
+      <span class="menu-group-left">📦 البروفايلات</span>
+      <span class="menu-caret">⌃</span>
+    </button>
+    <div class="menu-sublist" id="subProfiles">
+      <button type="button" class="sub-nav-btn" data-tab="profiles" onclick="goTab('profiles', this)">الكل</button>
+      <button type="button" class="sub-nav-btn" data-tab="profiles" onclick="openProfileCreator()">إضافة</button>
+    </div>
+
+    <button type="button" class="menu-group-btn" data-tab="mikrotik" onclick="goTab('mikrotik', this)">
+      <span class="menu-group-left">🖧 الشبكات</span>
+    </button>
+
+    <button type="button" class="menu-group-btn" data-tab="account-settings" onclick="goTab('account-settings', this)">
+      <span class="menu-group-left">⚙️ حسابي والصلاحيات</span>
+    </button>
+
+    <button type="button" class="menu-group-btn" data-tab="print" onclick="goTab('print', this)">
+      <span class="menu-group-left">🛟 طلبات الصيانة والطباعة</span>
+    </button>
+
+    <button type="button" class="menu-group-btn" data-tab="users-mgmt" onclick="goTab('users-mgmt', this)">
+      <span class="menu-group-left">👤 إدارة الحسابات والمستخدمين</span>
+    </button>
+  </aside>
+
+  <main class="main">
+    <div class="toast-banner no-print" id="toastBanner">
+      <span id="toastText"></span>
+      <button type="button" class="btn btn-sm btn-muted" onclick="hideToast()">إخفاء</button>
+    </div>
+
+    <div class="top-sys-bar no-print">
+      <div class="sys-user-box">
+        <button type="button" class="menu-toggle-pill" id="topMenuToggleBtn">☰ القائمة</button>
+        <div class="sys-avatar" title="تعديل الحساب" onclick="goTab('account-settings')">👤</div>
+        <div class="sys-role" title="تعديل الحساب" onclick="goTab('account-settings')">
+          <span id="topBarAccountName" style="display:block; color:#1e293b; font-weight:800; font-size:13px;">System</span>
+          <span id="topBarAccountKunya" style="display:block; color:#64748b; font-weight:600; font-size:12px;">Admin</span>
+        </div>
+        <button type="button" class="btn btn-sm btn-muted" id="logoutBtn">خروج</button>
+      </div>
+
+      <div class="sys-clock-box">
+        <div id="liveClockBlock">
+          <div id="liveDateStr">2026-12-11</div>
+          <div id="liveDayStr">FRI</div>
+          <div id="liveTimeStr">19:45:00</div>
+        </div>
+      </div>
+
+      <div class="sys-search-wrap">
+        <input
+          type="text"
+          id="globalTopSearch"
+          placeholder="🔍 أو البروفايل"
+          oninput="renderCards()"
+        />
+      </div>
+    </div>
+
+    <div class="header no-print">
+      <div>
+        <h2 style="margin:0;">إدارة سيرفر RADIUS الخاص</h2>
+        <small style="color:var(--muted);">بديل مستقل لإدارة وتفعيل بطاقات Hotspot و PPPoE</small>
+      </div>
+      <div class="status-badge shared-radius-status">● متصل براوتر MikroTik (192.168.88.1)</div>
+    </div>
+
+    <div class="stats-grid no-print">
+      <div class="stat-card accent-blue">
+        <h4>إجمالي البطاقات</h4>
+        <div class="num" style="color:#2563eb;" id="statTotalCards">0</div>
+      </div>
+      <div class="stat-card accent-green">
+        <h4>إجمالي المستخدمين (البطاقة المتصلة)</h4>
+        <div class="num" style="color:#059669;" id="statTotalUsers">0</div>
+      </div>
+      <div class="stat-card accent-green">
+        <h4>متصل</h4>
+        <div class="num" style="color:#10b981;" id="statOnline">0</div>
+      </div>
+      <div class="stat-card accent-slate">
+        <h4>غير متصل</h4>
+        <div class="num" style="color:#475569;" id="statOffline">0</div>
+      </div>
+      <div class="stat-card accent-amber">
+        <h4>ينتهي بعد فترة</h4>
+        <div class="num" style="color:#d97706;" id="statExpiring">0</div>
+      </div>
+      <div class="stat-card accent-rose">
+        <h4>الحسابات المنتهية / منتهي</h4>
+        <div class="num" style="color:#dc2626;" id="statExpired">0</div>
+      </div>
+    </div>
+
+    <section id="dashboard" class="section active">
+      <div class="ui-box">
+        <div class="cards-top-banner no-print">
+          <span style="font-size:13px; font-weight:700;">إدارة البطاقات والربط مع الراديوس</span>
+          <span class="status-badge shared-radius-status">● متصل براوتر MikroTik (192.168.88.1)</span>
+        </div>
+
+        <div class="ui-toolbar no-print">
+          <div class="ui-side-controls">
+            <button type="button" class="btn btn-sm btn-muted" id="cardsAutoBtn" onclick="toggleCardsAuto()">تحديث تلقائي</button>
+            <button type="button" class="btn btn-sm btn-muted" onclick="saveCardFilters()">حفظ الفلاتر</button>
+          </div>
+
+          <div class="ui-circle-actions">
+            <button type="button" class="circle-btn c-rose" onclick="exportCardsCSV()">↓<br>CSV<br>تصدير</button>
+            <button type="button" class="circle-btn c-pink" onclick="openPrintTab()" title="طباعة">🖨️</button>
+            <button type="button" class="circle-btn c-slate" onclick="openColumnsDrawer()">الأعمدة</button>
+            <button type="button" class="circle-btn c-indigo" onclick="toggleCardFilterBar()" title="فلاتر">...</button>
+            <button type="button" class="circle-btn c-rose" onclick="openAddCardPage()">إضافة<br>بطاقة</button>
+          </div>
+
+          <div style="font-size:12px; color:var(--muted);">
+            اكبس على أي <strong>حساب / اسم</strong> لإظهار أزرار التحكم الخاصة به
+          </div>
+        </div>
+
+        <div class="collapsible-panel no-print" id="cardFilterPanel">
+          <div>
+            <label>حالة الصلاحية</label>
+            <select id="filterExpiry" onchange="renderCards()">
+              <option value="all">كل حالات الصلاحية</option>
+              <option value="unused">غير مستخدمة</option>
+              <option value="active">فعّالة</option>
+              <option value="expiring">ينتهي بعد فترة</option>
+              <option value="expired">منتهي / حسابات منتهية</option>
+            </select>
+          </div>
+          <div>
+            <label>حالة الاتصال</label>
+            <select id="filterConn" onchange="renderCards()">
+              <option value="all">كل حالات الاتصال</option>
+              <option value="online">متصل</option>
+              <option value="offline">غير متصل</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="person-action-bar no-print" id="personActionBar">
+          <div class="person-meta" id="selectedPersonMeta"></div>
+          <div class="icon-action-strip" id="selectedPersonIcons"></div>
+        </div>
+
+        <div class="sheet-wrap">
+          <table class="sheet-table">
+            <thead id="cardsTableHead"></thead>
+            <tbody id="cardsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="add-card" class="section">
+      <div class="add-card-page">
+        <div class="add-card-page-top">
+          <h3 class="add-card-page-title">➕ صفحة إضافة بطاقة جديدة</h3>
+          <button type="button" class="back-circle-btn" title="رجوع إلى البطاقات" onclick="openDashboardTab()">‹</button>
+        </div>
+
+        <div class="form-2col">
+          <div>
+            <label for="addFirstName">الاسم</label>
+            <input type="text" id="addFirstName" class="pill-input" placeholder="أدخل الاسم" />
+          </div>
+          <div>
+            <label for="addKunya">الكنية</label>
+            <input type="text" id="addKunya" class="pill-input" placeholder="أدخل الكنية" />
+          </div>
+        </div>
+
+        <div class="form-field-full">
+          <label for="addNationalId">الرقم الوطني</label>
+          <input type="text" id="addNationalId" class="pill-input" placeholder="أدخل الرقم الوطني" />
+        </div>
+
+        <div class="form-field-full">
+          <label for="addMobile">رقم الجوال</label>
+          <input type="tel" id="addMobile" class="pill-input" placeholder="أدخل رقم الجوال" />
+        </div>
+
+        <div class="form-field-full">
+          <label for="addLandline">رقم الهاتف الارضي</label>
+          <input type="tel" id="addLandline" class="pill-input" placeholder="أدخل رقم الهاتف الأرضي" />
+        </div>
+
+        <div class="form-field-full">
+          <label for="addEmail">البريد الإلكتروني</label>
+          <input type="email" id="addEmail" class="pill-input" placeholder="example@domain.com" />
+        </div>
+
+        <div class="form-field-full">
+          <label for="addAddress">العنوان</label>
+          <input type="text" id="addAddress" class="pill-input" placeholder="أدخل العنوان" />
+        </div>
+
+        <div class="form-field-full">
+          <label for="addNotes">ملاحظات</label>
+          <input type="text" id="addNotes" class="pill-input" placeholder="أي ملاحظات إضافية" />
+        </div>
+
+        <div class="form-2col">
+          <div>
+            <label for="addUsername">اسم المستخدم</label>
+            <input type="text" id="addUsername" class="pill-input" placeholder="تلقائي إذا تُرك فارغاً" />
+          </div>
+          <div>
+            <label for="addPassword">كلمة المرور</label>
+            <input type="text" id="addPassword" class="pill-input" placeholder="تلقائي إذا تُرك فارغاً" />
+          </div>
+        </div>
+
+        <div class="form-2col">
+          <div>
+            <label for="genProfile">البروفايل / الباقة</label>
+            <select id="genProfile" class="pill-select"></select>
+          </div>
+          <div>
+            <label for="addExpiryDate">ينتهي في / الصلاحية</label>
+            <input type="text" id="addExpiryDate" class="pill-input" placeholder="مثال: 07-01-2027" />
+          </div>
+        </div>
+
+        <div class="add-card-submit-bar">
+          <button type="button" class="btn btn-primary" style="padding:10px 20px; border-radius:20px; font-size:13px;" onclick="createCardFromPage()">
+            حفظ وإنشاء البطاقة
+          </button>
+          <button type="button" class="btn btn-muted" style="padding:10px 18px; border-radius:20px; font-size:13px;" onclick="openDashboardTab()">
+            إلغاء والعودة
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section id="account-settings" class="section">
+      <div class="add-card-page">
+        <div class="add-card-page-top">
+          <h3 class="add-card-page-title">إعدادات الحساب والصلاحيات</h3>
+          <button type="button" class="back-circle-btn" title="رجوع" onclick="openDashboardTab()">‹</button>
+        </div>
+
+        <div class="form-2col">
+          <div>
+            <label for="accFirstName">الاسم</label>
+            <input type="text" id="accFirstName" class="pill-input" placeholder="الاسم" />
+          </div>
+          <div>
+            <label for="accKunya">الكنية</label>
+            <input type="text" id="accKunya" class="pill-input" placeholder="الكنية" />
+          </div>
+        </div>
+
+        <div class="form-2col">
+          <div>
+            <label for="accUsername">اسم المستخدم</label>
+            <input type="text" id="accUsername" class="pill-input" placeholder="اسم المستخدم لتسجيل الدخول" />
+          </div>
+          <div>
+            <label for="accPassword">كلمة المرور</label>
+            <input type="text" id="accPassword" class="pill-input" placeholder="كلمة المرور لتسجيل الدخول" />
+          </div>
+        </div>
+
+        <div class="form-field-full">
+          <label for="accPhone">الهاتف</label>
+          <input type="tel" id="accPhone" class="pill-input" placeholder="رقم الهاتف" />
+        </div>
+
+        <div class="form-field-full">
+          <label for="accAllowedNetworks">الشبكات المسموحة</label>
+          <select id="accAllowedNetworks" class="pill-select">
+            <option value="NONE">NONE</option>
+            <option value="ALL">ALL</option>
+            <option value="Hotspot Only">Hotspot Only</option>
+            <option value="PPPoE Only">PPPoE Only</option>
+          </select>
+        </div>
+
+        <div class="form-field-full">
+          <label>البروفايلات المسموحة</label>
+          <div class="allowed-profiles-box" id="allowedProfilesChips"></div>
+
+          <div class="allowed-add-row">
+            <select id="pickProfileToAllow"></select>
+            <button type="button" class="btn btn-success" style="border-radius:20px; padding:8px 14px;" onclick="addSelectedProfileToAllowed()">
+              + إضافة من الباقات
+            </button>
+            <input type="text" id="customAllowedProfileInput" placeholder="أو اكتب اسم بروفايل جديد..." />
+            <button type="button" class="btn btn-primary" style="border-radius:20px; padding:8px 14px;" onclick="addCustomProfileToAllowed()">
+              + إضافة
+            </button>
+          </div>
+        </div>
+
+        <div class="add-card-submit-bar">
+          <button type="button" class="btn btn-success" style="padding:10px 22px; border-radius:20px; font-size:13px;" onclick="saveAccountSettings()">
+            حفظ بيانات الحساب
+          </button>
+          <button type="button" class="btn btn-muted" style="padding:10px 18px; border-radius:20px; font-size:13px;" onclick="openDashboardTab()">
+            رجوع
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section id="profiles" class="section">
+      <div class="ui-box">
+        <div class="ui-toolbar">
+          <div class="ui-side-controls">
+            <span style="font-size:12px; color:var(--muted); font-weight:700;">السرعات: 1M - 50M أو مفتوحة</span>
+          </div>
+
+          <div class="ui-circle-actions">
+            <button type="button" class="circle-btn c-rose" onclick="exportProfilesCSV()">↓<br>CSV<br>تصدير</button>
+            <button type="button" class="circle-btn c-pink" onclick="window.print()" title="طباعة">🖨️</button>
+            <button type="button" class="circle-btn c-indigo" onclick="toggleProfileForm()">...</button>
+            <button type="button" class="circle-btn c-rose" onclick="toggleProfileForm()">إضافة<br>باقة</button>
+          </div>
+
+          <input
+            type="text"
+            id="profSearchInput"
+            placeholder="بحث باسم الباقة أو السرعة..."
+            oninput="renderProfiles()"
+            style="width:210px;"
+          />
+        </div>
+
+        <div class="collapsible-panel open" id="addProfilePanel">
+          <div>
+            <label>اسم الباقة</label>
+            <input type="text" id="profName" placeholder="مثال: باقة يوم 10 ميجا" />
+          </div>
+          <div>
+            <label>اختر السرعة (1M - 50M أو مفتوحة)</label>
+            <select id="profSpeedSelect"></select>
+          </div>
+          <div>
+            <label>المدة</label>
+            <input type="text" id="profDuration" placeholder="مثال: 24 ساعة" />
+          </div>
+          <div>
+            <label>السعر</label>
+            <input type="text" id="profPrice" placeholder="مثال: 5000 ل.س" />
+          </div>
+          <div>
+            <button type="button" class="btn btn-success" style="width:100%;" onclick="addProfile()">حفظ الباقة</button>
+          </div>
+        </div>
+
+        <div class="sheet-wrap">
+          <table class="sheet-table">
+            <thead>
+              <tr class="col-title-row">
+                <th>#</th>
+                <th>اسم الباقة</th>
+                <th>السرعة (Mikrotik-Rate-Limit)</th>
+                <th>المدة</th>
+                <th>السعر</th>
+                <th>حذف</th>
+              </tr>
+            </thead>
+            <tbody id="profilesTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="print" class="section">
+      <div class="ui-box">
+        <div class="ui-toolbar no-print">
+          <div class="ui-side-controls">
+            <span style="font-size:12px; color:var(--muted); font-weight:700;">طلبات الصيانة ومعاينة كروت الطباعة</span>
+          </div>
+
+          <div class="ui-circle-actions">
+            <button type="button" class="circle-btn c-pink" onclick="window.print()">🖨️<br>طباعة</button>
+            <button type="button" class="circle-btn c-indigo" onclick="openAddCardPage()">+<br>بطاقة</button>
+          </div>
+
+          <select id="printFilterMode" onchange="renderPrintCards()" style="width:200px;">
+            <option value="unused">البطاقات غير المستخدمة فقط</option>
+            <option value="all">كل البطاقات</option>
+          </select>
+        </div>
+
+        <div class="print-grid" id="printGrid"></div>
+      </div>
+    </section>
+
+    <section id="users-mgmt" class="section">
+      <div class="add-card-page">
+        <div class="add-card-page-top">
+          <h3 class="add-card-page-title" id="subUserFormTitle">👤 إدارة الحسابات والمستخدمين (إضافة / تعديل / مشاركة)</h3>
+          <button type="button" class="back-circle-btn" title="رجوع" onclick="openDashboardTab()">‹</button>
+        </div>
+
+        <input type="hidden" id="subUserEditId" value="" />
+
+        <div class="form-2col">
+          <div>
+            <label for="subUserName">الاسم</label>
+            <input type="text" id="subUserName" class="pill-input" placeholder="مثال: أبو الخير" />
+          </div>
+          <div>
+            <label for="subUserKunya">الكنية / الصفة</label>
+            <input type="text" id="subUserKunya" class="pill-input" placeholder="مثال: موزع فرع" />
+          </div>
+        </div>
+
+        <div class="form-2col">
+          <div>
+            <label for="subUserUsername">اسم المستخدم</label>
+            <input type="text" id="subUserUsername" class="pill-input" placeholder="مثال: abu_khair" />
+          </div>
+          <div>
+            <label for="subUserPassword">كلمة المرور</label>
+            <input type="text" id="subUserPassword" class="pill-input" placeholder="مثال: 123456" />
+          </div>
+        </div>
+
+        <div class="form-2col">
+          <div>
+            <label for="subUserRole">الصلاحية</label>
+            <select id="subUserRole" class="pill-select">
+              <option value="user">مستخدم / موزع</option>
+              <option value="admin">مدير</option>
+            </select>
+          </div>
+          <div>
+            <label for="subUserNetwork">الشبكات المسموحة</label>
+            <select id="subUserNetwork" class="pill-select">
+              <option value="ALL">ALL</option>
+              <option value="Hotspot Only">Hotspot Only</option>
+              <option value="PPPoE Only">PPPoE Only</option>
+              <option value="NONE">NONE</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-field-full">
+          <label>البروفايلات المسموحة لهذا الحساب</label>
+          <div class="allowed-profiles-box" id="subUserProfilesBox"></div>
+          <div class="allowed-add-row">
+            <select id="subUserPickProfile"></select>
+            <button type="button" class="btn btn-success" style="border-radius:20px; padding:8px 14px;" onclick="addProfileToSubUser()">
+              + إضافة من الباقات
+            </button>
+            <input type="text" id="subUserCustomProfile" placeholder="أو اكتب اسم بروفايل جديد..." />
+            <button type="button" class="btn btn-primary" style="border-radius:20px; padding:8px 14px;" onclick="addCustomProfileToSubUser()">
+              + إضافة
+            </button>
+          </div>
+        </div>
+
+        <div class="add-card-submit-bar">
+          <button type="button" class="btn btn-success" style="padding:10px 20px; border-radius:20px; font-size:13px;" id="subUserSaveBtn" onclick="saveSubUserAccount()">
+            حفظ الحساب
+          </button>
+          <button type="button" class="btn btn-muted" style="padding:10px 18px; border-radius:20px; font-size:13px;" onclick="resetSubUserForm()">
+            تفريغ / إلغاء التعديل
+          </button>
+        </div>
+
+        <div class="share-box">
+          <label for="subUserShareBox">نص المشاركة السريع (الرابط + اسم المستخدم + كلمة المرور + الصلاحيات):</label>
+          <textarea id="subUserShareBox" rows="4" readonly></textarea>
+          <button type="button" class="btn btn-primary" style="margin-top:8px;" onclick="copySubUserShare()">نسخ نص المشاركة</button>
+        </div>
+      </div>
+
+      <div class="ui-box">
+        <h3 style="margin:0 0 12px;">الحسابات المسجلة في النظام</h3>
+        <div class="sheet-wrap">
+          <table class="sheet-table">
+            <thead>
+              <tr class="col-title-row">
+                <th>#</th>
+                <th>الاسم / الكنية</th>
+                <th>اسم المستخدم</th>
+                <th>كلمة السر</th>
+                <th>الحالة</th>
+                <th>الشبكات</th>
+                <th>البروفايلات</th>
+                <th>إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="subUsersTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="mikrotik" class="section">
+      <div class="ui-box">
+        <div class="cards-top-banner no-print">
+          <span style="font-size:13px; font-weight:700;">إعدادات الراديو والربط مع راوتر MikroTik</span>
+          <span class="status-badge shared-radius-status">● متصل براوتر MikroTik (192.168.88.1)</span>
+        </div>
+
+        <div class="ui-toolbar no-print">
+          <div class="ui-side-controls">
+            <span style="font-size:12px; color:var(--muted); font-weight:700;">ربط سيرفر RADIUS مع MikroTik</span>
+          </div>
+
+          <div class="ui-circle-actions">
+            <button type="button" class="circle-btn c-blue" onclick="copyRouterScript()">نسخ<br>الأمر</button>
+            <button type="button" class="circle-btn c-emerald" onclick="updateRouterScript()">تحديث<br>السكربت</button>
+          </div>
+
+          <select id="serviceType" onchange="updateRouterScript()" style="width:215px;">
+            <option value="hotspot">Hotspot (صفحة دخول وبطاقات)</option>
+            <option value="ppp">PPPoE (حسابات برودباند)</option>
+          </select>
+        </div>
+
+        <div class="form-grid" style="margin-bottom:14px;">
+          <div>
+            <label>عنوان IP راوتر MikroTik</label>
+            <input type="text" id="mtIp" value="192.168.88.1" oninput="updateRouterScript()" />
+          </div>
+          <div>
+            <label>عنوان IP سيرفر RADIUS</label>
+            <input type="text" id="radIp" value="192.168.88.10" oninput="updateRouterScript()" />
+          </div>
+          <div>
+            <label>كلمة السر المشتركة (Shared Secret)</label>
+            <input type="text" id="radSecret" value="MyNetworkSecret2026" oninput="updateRouterScript()" />
+          </div>
+        </div>
+
+        <label>أمر الإعداد في MikroTik Terminal:</label>
+        <pre id="mtCommandBox"></pre>
+      </div>
+    </section>
+  </main>
+
+  <div class="columns-drawer-backdrop no-print" id="columnsDrawerBackdrop" onclick="closeColumnsDrawerOnBackdrop(event)">
+    <div class="columns-drawer">
+      <div class="columns-drawer-top">
+        <h3 class="columns-drawer-title">الأعمدة المرئية</h3>
+        <button type="button" class="return-pill-btn" onclick="closeColumnsDrawer()">رجوع</button>
+      </div>
+      <div class="columns-drawer-body">
+        <div class="custom-col-creator">
+          <input type="text" id="newColLabelInput" placeholder="إضافة عمود جديد (مثال: الملاحظة)" />
+          <input type="text" id="newColDefaultInput" placeholder="قيمة افتراضية" style="max-width:115px;" />
+          <button type="button" class="btn btn-primary btn-sm" onclick="addCustomColumn()">+ إضافة</button>
+        </div>
+        <div id="columnsToggleList" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="cardEditModal" onclick="closeModalOnBackdrop(event)">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modalTitle">تعديل الحساب</h3>
+        <button type="button" class="modal-close" onclick="closeCardModal()">✕</button>
+      </div>
+
+      <input type="hidden" id="editCardId" />
+
+      <div class="modal-grid">
+        <div>
+          <label>اسم المستخدم</label>
+          <input type="text" id="editCardUsername" />
+        </div>
+        <div>
+          <label>كلمة المرور</label>
+          <input type="text" id="editCardPassword" />
+        </div>
+        <div>
+          <label>الاسم</label>
+          <input type="text" id="editCardOwnerName" />
+        </div>
+        <div>
+          <label>الكنية</label>
+          <input type="text" id="editCardOwnerKunya" />
+        </div>
+        <div>
+          <label>الرقم الوطني</label>
+          <input type="text" id="editCardNationalId" />
+        </div>
+        <div>
+          <label>رقم الجوال</label>
+          <input type="tel" id="editCardOwnerPhone" />
+        </div>
+        <div>
+          <label>رقم الهاتف الارضي</label>
+          <input type="tel" id="editCardLandline" />
+        </div>
+        <div>
+          <label>البريد الإلكتروني</label>
+          <input type="email" id="editCardEmail" />
+        </div>
+        <div>
+          <label>العنوان</label>
+          <input type="text" id="editCardAddress" />
+        </div>
+        <div>
+          <label>ملاحظات</label>
+          <input type="text" id="editCardNotes" />
+        </div>
+        <div>
+          <label>البروفايل</label>
+          <select id="editCardProfile" onchange="syncRateWithProfile()"></select>
+        </div>
+        <div>
+          <label>عنوان الايبي</label>
+          <input type="text" id="editCardIp" />
+        </div>
+        <div>
+          <label>ينتهي في</label>
+          <input type="text" id="editCardDuration" />
+        </div>
+        <div>
+          <label>عدد الاجهزة المسموحة للاتصال</label>
+          <input type="number" id="editCardMaxDevices" min="1" />
+        </div>
+        <div>
+          <label>تجديد إشتراك تلقائي</label>
+          <select id="editCardAutoRenew">
+            <option value="لا">لا</option>
+            <option value="نعم">نعم</option>
+          </select>
+        </div>
+        <div>
+          <label>الحزمة المستهلكة</label>
+          <input type="text" id="editCardUsage" />
+        </div>
+        <div>
+          <label>الديون</label>
+          <input type="text" id="editCardDebt" />
+        </div>
+        <div>
+          <label>الحالة</label>
+          <select id="editCardStatus">
+            <option value="unused">غير مستخدمة</option>
+            <option value="active">فعّالة</option>
+            <option value="expiring">ينتهي بعد فترة</option>
+            <option value="expired">منتهي</option>
+          </select>
+        </div>
+        <div>
+          <label>الاتصال</label>
+          <select id="editCardConn">
+            <option value="online">متصل</option>
+            <option value="offline">غير متصل</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="customModalFieldsWrap" class="modal-grid"></div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-muted" onclick="closeCardModal()">إلغاء</button>
+        <button type="button" class="btn btn-success" id="modalSaveBtn" onclick="saveCardModal()">حفظ التعديلات</button>
+      </div>
+    </div>
+  </div><script>
+    function showToast(msg) {
+      var banner = document.getElementById('toastBanner');
+      var text = document.getElementById('toastText');
+      if (!banner || !text) return;
+      text.textContent = msg;
+      banner.className = 'toast-banner no-print show';
+    }
+
+    function hideToast() {
+      var banner = document.getElementById('toastBanner');
+      if (banner) banner.className = 'toast-banner no-print';
+    }
+
+    var defaultAccount = {
+      firstName: 'System',
+      kunya: 'Admin',
+      username: 'admin',
+      password: '1234',
+      phone: '',
+      allowedNetworks: 'NONE',
+      allowedProfiles: [
+        '1Mbbbb', '2Mbbbbb', '3Mbbbb', '4M', '5M', '6M',
+        '10M', '15M', '8M', '512K', '7M', '9M', '20M', 'sp-512k',
+        '1G', '2G', '10M-ppp', 'sp-10ppp', '12M', '6M/30M',
+        '3G', 'sp-1M', 'open_hotspot', 'open_ppp', '6M-ppp', '5M-pppb'
+      ]
+    };
+
+    var adminAccount = {
+      firstName: defaultAccount.firstName,
+      kunya: defaultAccount.kunya,
+      username: defaultAccount.username,
+      password: defaultAccount.password,
+      phone: defaultAccount.phone,
+      allowedNetworks: defaultAccount.allowedNetworks,
+      allowedProfiles: defaultAccount.allowedProfiles.slice()
+    };
+
+    var subUsersList = [
+      {
+        id: 1,
+        name: 'System',
+        kunya: 'Admin',
+        username: 'admin',
+        password: '1234',
+        role: 'admin',
+        enabled: true,
+        allowedNetworks: 'ALL',
+        allowedProfiles: ['2Mbbbbb', '512K', '1Mbbbb', '4M', '10M']
+      }
+    ];
+
+    var draftSubUserProfiles = ['2Mbbbbb', '512K'];
+    var activeSessionUser = null;
+    var isLoggedIn = false;
+
+    function applyAuthGate() {
+      if (isLoggedIn) {
+        document.body.classList.remove('logged-out');
+      } else {
+        document.body.classList.add('logged-out');
+      }
+      renderAccountUI();
+    }
+
+    function submitLogin() {
+      var u = document.getElementById('loginUsernameInput').value.trim();
+      var p = document.getElementById('loginPasswordInput').value;
+      var msg = document.getElementById('loginMsg');
+
+      var i;
+      for (i = 0; i < subUsersList.length; i++) {
+        if (subUsersList[i].username === u && subUsersList[i].password === p) {
+          if (!subUsersList[i].enabled) {
+            if (msg) msg.textContent = 'هذا الحساب معطّل حالياً';
+            return;
+          }
+          if (msg) msg.textContent = '';
+          activeSessionUser = subUsersList[i];
+          isLoggedIn = true;
+          document.getElementById('loginUsernameInput').value = '';
+          document.getElementById('loginPasswordInput').value = '';
+          applyAuthGate();
+          renderSubUsersTable();
+          return;
+        }
+      }
+
+      if (u === adminAccount.username && p === adminAccount.password) {
+        if (msg) msg.textContent = '';
+        activeSessionUser = null;
+        isLoggedIn = true;
+        document.getElementById('loginUsernameInput').value = '';
+        document.getElementById('loginPasswordInput').value = '';
+        applyAuthGate();
+        renderSubUsersTable();
+      } else if (msg) {
+        msg.textContent = 'اسم المستخدم أو كلمة المرور غير صحيحة';
+      }
+    }
+
+    function logoutAccount() {
+      isLoggedIn = false;
+      activeSessionUser = null;
+      applyAuthGate();
+    }
+
+    function renderAccountUI() {
+      var dispName = activeSessionUser ? activeSessionUser.name : (adminAccount.firstName || 'System');
+      var dispKunya = activeSessionUser ? activeSessionUser.kunya : (adminAccount.kunya || 'Admin');
+      document.getElementById('topBarAccountName').textContent = dispName;
+      document.getElementById('topBarAccountKunya').textContent = dispKunya;
+      document.getElementById('loginDefaultHint').textContent =
+        'المستخدم الرئيسي: ' + adminAccount.username + ' | كلمة المرور الافتراضية: ' + adminAccount.password;
+
+      document.getElementById('accFirstName').value = adminAccount.firstName || '';
+      document.getElementById('accKunya').value = adminAccount.kunya || '';
+      document.getElementById('accUsername').value = adminAccount.username || '';
+      document.getElementById('accPassword').value = adminAccount.password || '';
+      document.getElementById('accPhone').value = adminAccount.phone || '';
+      document.getElementById('accAllowedNetworks').value = adminAccount.allowedNetworks || 'NONE';
+
+      var pickSel = document.getElementById('pickProfileToAllow');
+      var subPickSel = document.getElementById('subUserPickProfile');
+      pickSel.innerHTML = '';
+      if (subPickSel) subPickSel.innerHTML = '';
+
+      var i;
+      for (i = 0; i < profiles.length; i++) {
+        pickSel.innerHTML += '<option value="' + profiles[i].name + '">' + profiles[i].name + '</option>';
+        if (subPickSel) {
+          subPickSel.innerHTML += '<option value="' + profiles[i].name + '">' + profiles[i].name + '</option>';
+        }
+      }
+
+      var chipsWrap = document.getElementById('allowedProfilesChips');
+      chipsWrap.innerHTML = '';
+      var list = adminAccount.allowedProfiles || [];
+      for (i = 0; i < list.length; i++) {
+        var chip = document.createElement('span');
+        chip.className = 'allowed-chip';
+        chip.innerHTML = list[i] + ' <button type="button" class="allowed-chip-x" title="حذف" onclick="removeAllowedProfile(' + i + ')">×</button>';
+        chipsWrap.appendChild(chip);
+      }
+
+      renderDraftSubUserProfiles();
+    }
+
+    function addSelectedProfileToAllowed() {
+      var val = document.getElementById('pickProfileToAllow').value;
+      if (!val) return;
+      if (!adminAccount.allowedProfiles) adminAccount.allowedProfiles = [];
+      if (adminAccount.allowedProfiles.indexOf(val) === -1) {
+        adminAccount.allowedProfiles.push(val);
+        renderAccountUI();
+      }
+    }
+
+    function addCustomProfileToAllowed() {
+      var inp = document.getElementById('customAllowedProfileInput');
+      var val = inp.value.trim();
+      if (!val) return;
+      if (!adminAccount.allowedProfiles) adminAccount.allowedProfiles = [];
+      if (adminAccount.allowedProfiles.indexOf(val) === -1) {
+        adminAccount.allowedProfiles.push(val);
+        renderAccountUI();
+      }
+      inp.value = '';
+    }
+
+    function removeAllowedProfile(index) {
+      adminAccount.allowedProfiles.splice(index, 1);
+      renderAccountUI();
+    }
+
+    function saveAccountSettings() {
+      var newUser = document.getElementById('accUsername').value.trim();
+      var newPass = document.getElementById('accPassword').value;
+      if (!newUser || !newPass) {
+        showToast('يرجى إدخال اسم المستخدم وكلمة المرور');
+        return;
+      }
+
+      adminAccount.firstName = document.getElementById('accFirstName').value.trim() || 'System';
+      adminAccount.kunya = document.getElementById('accKunya').value.trim() || 'Admin';
+      adminAccount.username = newUser;
+      adminAccount.password = newPass;
+      adminAccount.phone = document.getElementById('accPhone').value.trim();
+      adminAccount.allowedNetworks = document.getElementById('accAllowedNetworks').value;
+
+      if (subUsersList.length > 0 && subUsersList[0].id === 1) {
+        subUsersList[0].name = adminAccount.firstName;
+        subUsersList[0].kunya = adminAccount.kunya;
+        subUsersList[0].username = adminAccount.username;
+        subUsersList[0].password = adminAccount.password;
+      }
+
+      renderAccountUI();
+      renderSubUsersTable();
+      showToast('تم حفظ بيانات الحساب والصلاحيات بنجاح');
+    }
+
+    function renderDraftSubUserProfiles() {
+      var box = document.getElementById('subUserProfilesBox');
+      if (!box) return;
+      box.innerHTML = '';
+      var i;
+      for (i = 0; i < draftSubUserProfiles.length; i++) {
+        var chip = document.createElement('span');
+        chip.className = 'allowed-chip';
+        chip.innerHTML = draftSubUserProfiles[i] + ' <button type="button" class="allowed-chip-x" onclick="removeDraftSubUserProfile(' + i + ')">×</button>';
+        box.appendChild(chip);
+      }
+    }
+
+    function addProfileToSubUser() {
+      var val = document.getElementById('subUserPickProfile').value;
+      if (val && draftSubUserProfiles.indexOf(val) === -1) {
+        draftSubUserProfiles.push(val);
+        renderDraftSubUserProfiles();
+      }
+    }
+
+    function addCustomProfileToSubUser() {
+      var inp = document.getElementById('subUserCustomProfile');
+      var val = inp.value.trim();
+      if (val && draftSubUserProfiles.indexOf(val) === -1) {
+        draftSubUserProfiles.push(val);
+        renderDraftSubUserProfiles();
+      }
+      inp.value = '';
+    }
+
+    function removeDraftSubUserProfile(index) {
+      draftSubUserProfiles.splice(index, 1);
+      renderDraftSubUserProfiles();
+    }
+
+    function buildSubUserShareText(uObj) {
+      var pageUrl = window.location && window.location.href ? window.location.href : 'رابط اللوحة';
+      return (
+        'الرابط: ' + pageUrl + '\n' +
+        'اسم المستخدم: ' + uObj.username + '\n' +
+        'كلمة المرور: ' + uObj.password + '\n' +
+        'الشبكات: ' + uObj.allowedNetworks + ' | البروفايلات: ' + (uObj.allowedProfiles || []).join(', ')
+      );
+    }
+
+    function copySubUserShare() {
+      var box = document.getElementById('subUserShareBox');
+      if (!box || !box.value) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(box.value);
+      }
+      showToast('تم نسخ نص المشاركة');
+    }
+
+    function resetSubUserForm() {
+      document.getElementById('subUserEditId').value = '';
+      document.getElementById('subUserFormTitle').textContent = '👤 إدارة الحسابات والمستخدمين (إضافة / تعديل / مشاركة)';
+      document.getElementById('subUserSaveBtn').textContent = 'حفظ الحساب';
+      document.getElementById('subUserName').value = '';
+      document.getElementById('subUserKunya').value = '';
+      document.getElementById('subUserUsername').value = '';
+      document.getElementById('subUserPassword').value = '';
+      document.getElementById('subUserRole').value = 'user';
+      document.getElementById('subUserNetwork').value = 'ALL';
+      draftSubUserProfiles = ['2Mbbbbb', '512K'];
+      renderDraftSubUserProfiles();
+    }
+
+    function startEditSubUser(id) {
+      var found = null;
+      var i;
+      for (i = 0; i < subUsersList.length; i++) {
+        if (subUsersList[i].id === id) {
+          found = subUsersList[i];
+          break;
+        }
+      }
+      if (!found) return;
+
+      document.getElementById('subUserEditId').value = String(found.id);
+      document.getElementById('subUserFormTitle').textContent = '✏️ تعديل الحساب: ' + found.username;
+      document.getElementById('subUserSaveBtn').textContent = 'حفظ التعديلات';
+      document.getElementById('subUserName').value = found.name === 'System' ? '' : found.name;
+      document.getElementById('subUserKunya').value = found.kunya === 'Admin' ? '' : found.kunya;
+      document.getElementById('subUserUsername').value = found.username;
+      document.getElementById('subUserPassword').value = found.password;
+      document.getElementById('subUserRole').value = found.role;
+      document.getElementById('subUserNetwork').value = found.allowedNetworks;
+      draftSubUserProfiles = (found.allowedProfiles || []).slice();
+      renderDraftSubUserProfiles();
+      document.getElementById('subUserShareBox').value = buildSubUserShareText(found);
+      showToast('تم تحميل بيانات الحساب (' + found.username + ') للتعديل');
+    }
+
+    function saveSubUserAccount() {
+      var editIdStr = document.getElementById('subUserEditId').value;
+      var name = document.getElementById('subUserName').value.trim();
+      var kunya = document.getElementById('subUserKunya').value.trim();
+      var username = document.getElementById('subUserUsername').value.trim();
+      var password = document.getElementById('subUserPassword').value;
+      var role = document.getElementById('subUserRole').value;
+      var net = document.getElementById('subUserNetwork').value;
+
+      if (!username || !password) {
+        showToast('يرجى إدخال اسم المستخدم وكلمة المرور');
+        return;
+      }
+
+      var i;
+      if (editIdStr) {
+        var editId = parseInt(editIdStr, 10);
+        for (i = 0; i < subUsersList.length; i++) {
+          if (subUsersList[i].username === username && subUsersList[i].id !== editId) {
+            showToast('اسم المستخدم مستخدم لحساب آخر');
+            return;
+          }
+        }
+        for (i = 0; i < subUsersList.length; i++) {
+          if (subUsersList[i].id === editId) {
+            subUsersList[i].name = name || username;
+            subUsersList[i].kunya = kunya || '-';
+            subUsersList[i].username = username;
+            subUsersList[i].password = password;
+            subUsersList[i].role = role;
+            subUsersList[i].allowedNetworks = net;
+            subUsersList[i].allowedProfiles = draftSubUserProfiles.slice();
+            document.getElementById('subUserShareBox').value = buildSubUserShareText(subUsersList[i]);
+            if (editId === 1) {
+              adminAccount.firstName = subUsersList[i].name;
+              adminAccount.kunya = subUsersList[i].kunya;
+              adminAccount.username = subUsersList[i].username;
+              adminAccount.password = subUsersList[i].password;
+              renderAccountUI();
+            }
+            break;
+          }
+        }
+        renderSubUsersTable();
+        showToast('تم حفظ تعديلات الحساب (' + username + ')');
+        return;
+      }
+
+      for (i = 0; i < subUsersList.length; i++) {
+        if (subUsersList[i].username === username) {
+          showToast('اسم المستخدم موجود مسبقاً');
+          return;
+        }
+      }
+
+      var created = {
+        id: new Date().getTime(),
+        name: name || username,
+        kunya: kunya || '-',
+        username: username,
+        password: password,
+        role: role,
+        enabled: true,
+        allowedNetworks: net,
+        allowedProfiles: draftSubUserProfiles.slice()
+      };
+
+      subUsersList.push(created);
+      document.getElementById('subUserShareBox').value = buildSubUserShareText(created);
+      resetSubUserForm();
+      renderSubUsersTable();
+      showToast('تم إنشاء الحساب (' + username + ')');
+    }
+
+    function toggleSubUserEnabled(id) {
+      if (id === 1) {
+        showToast('لا يمكن تعطيل الحساب الرئيسي');
+        return;
+      }
+      var i;
+      for (i = 0; i < subUsersList.length; i++) {
+        if (subUsersList[i].id === id) {
+          subUsersList[i].enabled = !subUsersList[i].enabled;
+          renderSubUsersTable();
+          showToast('تم تحديث حالة الحساب (' + subUsersList[i].username + ')');
+          break;
+        }
+      }
+    }
+
+    function deleteSubUserAccount(id) {
+      if (id === 1) {
+        showToast('لا يمكن حذف الحساب الرئيسي');
+        return;
+      }
+      var next = [];
+      var i;
+      for (i = 0; i < subUsersList.length; i++) {
+        if (subUsersList[i].id !== id) next.push(subUsersList[i]);
+      }
+      subUsersList = next;
+      renderSubUsersTable();
+      showToast('تم حذف الحساب');
+    }
+
+    function renderSubUsersTable() {
+      var tbody = document.getElementById('subUsersTableBody');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+      var i;
+      for (i = 0; i < subUsersList.length; i++) {
+        var u = subUsersList[i];
+        var stBadge = u.enabled
+          ? '<span class="badge badge-active">مفعّل</span>'
+          : '<span class="badge badge-expired">معطّل</span>';
+        var acts = '<button type="button" class="btn btn-sm btn-primary" onclick="startEditSubUser(' + u.id + ')">تعديل</button>';
+        if (u.id !== 1) {
+          acts +=
+            ' <button type="button" class="btn btn-sm btn-warning" onclick="toggleSubUserEnabled(' + u.id + ')">' + (u.enabled ? 'تعطيل' : 'تفعيل') + '</button>' +
+            ' <button type="button" class="btn btn-sm btn-danger" onclick="deleteSubUserAccount(' + u.id + ')">حذف</button>';
+        }
+
+        tbody.innerHTML +=
+          '<tr>' +
+            '<td>' + (i + 1) + '</td>' +
+            '<td>' + u.name + ' / ' + u.kunya + '</td>' +
+            '<td><strong>' + u.username + '</strong></td>' +
+            '<td>' + u.password + '</td>' +
+            '<td>' + stBadge + '</td>' +
+            '<td>' + u.allowedNetworks + '</td>' +
+            '<td style="direction:ltr;">' + (u.allowedProfiles || []).join(', ') + '</td>' +
+            '<td>' + acts + '</td>' +
+          '</tr>';
+      }
+    }
+
+    function toggleMainMenu() {
+      if (!isLoggedIn) return;
+      document.body.classList.toggle('menu-collapsed');
+    }
+
+    function toggleSubmenu(id, btn) {
+      var box = document.getElementById(id);
+      if (box) box.classList.toggle('collapsed');
+      if (btn) btn.classList.toggle('collapsed');
+    }
+
+    function goTab(tabId, btn, quickFilter) {
+      var secs = document.querySelectorAll('.section');
+      var i;
+      for (i = 0; i < secs.length; i++) {
+        secs[i].classList.remove('active');
+      }
+      var subBtns = document.querySelectorAll('.sub-nav-btn');
+      for (i = 0; i < subBtns.length; i++) {
+        subBtns[i].classList.remove('active');
+      }
+      var target = document.getElementById(tabId);
+      if (target) target.classList.add('active');
+      if (btn && btn.classList && btn.classList.contains('sub-nav-btn')) {
+        btn.classList.add('active');
+      }
+
+      if (tabId === 'dashboard' && quickFilter) {
+        if (quickFilter === 'online') {
+          document.getElementById('filterConn').value = 'online';
+          document.getElementById('filterExpiry').value = 'all';
+        } else if (quickFilter === 'unused') {
+          document.getElementById('filterExpiry').value = 'unused';
+          document.getElementById('filterConn').value = 'all';
+        } else {
+          document.getElementById('filterExpiry').value = 'all';
+          document.getElementById('filterConn').value = 'all';
+        }
+        renderCards();
+      }
+
+      if (tabId === 'account-settings' || tabId === 'users-mgmt') {
+        renderAccountUI();
+        renderSubUsersTable();
+      }
+      if (tabId === 'print') renderPrintCards();
+    }function openProfileCreator() {
+      goTab('profiles');
+      document.getElementById('addProfilePanel').classList.add('open');
+    }
+
+    function pad2(n) {
+      return n < 10 ? '0' + n : '' + n;
+    }
+
+    function updateClock() {
+      var now = new Date();
+      var days = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+      document.getElementById('liveDateStr').textContent =
+        now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-' + pad2(now.getDate());
+      document.getElementById('liveDayStr').textContent = days[now.getDay()];
+      document.getElementById('liveTimeStr').textContent =
+        pad2(now.getHours()) + ':' + pad2(now.getMinutes()) + ':' + pad2(now.getSeconds());
+    }
+
+    function populateSpeedOptions() {
+      var select = document.getElementById('profSpeedSelect');
+      select.innerHTML = '';
+      var m;
+      for (m = 1; m <= 50; m++) {
+        var up = Math.max(1, Math.ceil(m / 4));
+        var opt = document.createElement('option');
+        opt.value = up + 'M/' + m + 'M';
+        opt.textContent = m + 'M (حد ' + up + 'M/' + m + 'M)';
+        if (m === 4) opt.selected = true;
+        select.appendChild(opt);
+      }
+
+      var openOpt = document.createElement('option');
+      openOpt.value = 'Unlimited (سرعة مفتوحة)';
+      openOpt.textContent = 'سرعة مفتوحة (Unlimited)';
+      select.appendChild(openOpt);
+    }
+
+    var columnsConfig = [
+      { key: 'ownerName', label: 'الاسم', visible: true, searchable: true, custom: false },
+      { key: 'ownerKunya', label: 'الكنية', visible: true, searchable: true, custom: false },
+      { key: 'username', label: 'اسم المستخدم', visible: true, searchable: true, custom: false },
+      { key: 'password', label: 'كلمة المرور', visible: true, searchable: true, custom: false },
+      { key: 'ownerPhone', label: 'رقم الجوال', visible: false, searchable: true, custom: false },
+      { key: 'landline', label: 'رقم الهاتف الارضي', visible: false, searchable: true, custom: false },
+      { key: 'address', label: 'العنوان', visible: false, searchable: true, custom: false },
+      { key: 'notes', label: 'ملاحظات', visible: false, searchable: true, custom: false },
+      { key: 'profile', label: 'البروفايل', visible: true, searchable: true, custom: false },
+      { key: 'ip', label: 'عنوان الايبي', visible: false, searchable: true, custom: false },
+      { key: 'duration', label: 'ينتهي في', visible: true, searchable: true, custom: false },
+      { key: 'maxDevices', label: 'عدد الاجهزة المسموحة للاتصال', visible: true, searchable: false, custom: false },
+      { key: 'autoRenew', label: 'تجديد إشتراك تلقائي', visible: false, searchable: false, custom: false },
+      { key: 'usage', label: 'الحزمة المستهلكة', visible: true, searchable: false, custom: false },
+      { key: 'status', label: 'الحالة', visible: true, searchable: false, custom: false },
+      { key: 'conn', label: 'الاتصال', visible: true, searchable: false, custom: false },
+      { key: 'debt', label: 'الديون', visible: true, searchable: false, custom: false }
+    ];
+
+    var profiles = [
+      { id: 1, name: '2Mbbbbb', rate: '1M/2M', duration: '07-01-2027', price: '1$' },
+      { id: 2, name: '512K', rate: '256K/512K', duration: '26-12-2026', price: '0.5$' },
+      { id: 3, name: '1Mbbbb', rate: '512K/1M', duration: '28-12-2026', price: '0.75$' }
+    ];
+
+    var cards = [
+      {
+        id: 101, username: 'mnbv411', password: 'mnbv411',
+        ownerName: 'محمود الفرج', ownerKunya: '1', nationalId: '',
+        ownerPhone: '0991112233', landline: '', email: '', address: '', notes: '',
+        profile: '2Mbbbbb', rate: '1M/2M', ip: '10.10.1.11', duration: '07-01-2027',
+        maxDevices: 1, autoRenew: 'لا', usage: '12.4 GB', debt: '0$',
+        status: 'active', conn: 'online', reconnectUntil: 0, customFields: {}
+      },
+      {
+        id: 102, username: '606070', password: '606070',
+        ownerName: 'صدام ابوصدام', ownerKunya: '-', nationalId: '',
+        ownerPhone: '0994445566', landline: '', email: '', address: '', notes: '',
+        profile: '2Mbbbbb', rate: '1M/2M', ip: '10.10.1.12', duration: '30-12-2026',
+        maxDevices: 2, autoRenew: 'نعم', usage: '28.1 GB', debt: '0$',
+        status: 'active', conn: 'online', reconnectUntil: 0, customFields: {}
+      },
+      {
+        id: 103, username: 'aboadae1', password: 'aboadae1',
+        ownerName: 'عدي ابوعـدي بهارت', ownerKunya: '-', nationalId: '',
+        ownerPhone: '0987778899', landline: '', email: '', address: '', notes: '',
+        profile: '2Mbbbbb', rate: '1M/2M', ip: '10.10.1.13', duration: '26-12-2026',
+        maxDevices: 1, autoRenew: 'لا', usage: '41.0 GB', debt: '1$',
+        status: 'expiring', conn: 'offline', reconnectUntil: 0, customFields: {}
+      },
+      {
+        id: 104, username: 'hmz6', password: 'hmz6',
+        ownerName: 'اياد حسين الجلال', ownerKunya: '-', nationalId: '',
+        ownerPhone: '0932223344', landline: '', email: '', address: '', notes: '',
+        profile: '2Mbbbbb', rate: '1M/2M', ip: '10.10.1.14', duration: '25-11-2026',
+        maxDevices: 1, autoRenew: 'لا', usage: '55.2 GB', debt: '0$',
+        status: 'expired', conn: 'offline', reconnectUntil: 0, customFields: {}
+      },
+      {
+        id: 105, username: '19999', password: '100',
+        ownerName: 'سميره سميره', ownerKunya: '100', nationalId: '',
+        ownerPhone: '0955556677', landline: '', email: '', address: '', notes: '',
+        profile: '512K', rate: '256K/512K', ip: '-', duration: '26-12-2026',
+        maxDevices: 1, autoRenew: 'لا', usage: '0 GB', debt: '0$',
+        status: 'unused', conn: 'offline', reconnectUntil: 0, customFields: {}
+      }
+    ];
+
+    var columnFilters = {};
+    var selectedPersonId = null;
+    var cardsAutoTimer = null;
+    var radiusPauseUntil = 0;
+
+    function openColumnsDrawer() {
+      renderColumnsDrawer();
+      document.getElementById('columnsDrawerBackdrop').classList.add('open');
+    }
+
+    function closeColumnsDrawer() {
+      document.getElementById('columnsDrawerBackdrop').classList.remove('open');
+    }
+
+    function closeColumnsDrawerOnBackdrop(e) {
+      if (e.target && e.target.id === 'columnsDrawerBackdrop') closeColumnsDrawer();
+    }
+
+    function toggleColumnVisibility(key) {
+      var i;
+      for (i = 0; i < columnsConfig.length; i++) {
+        if (columnsConfig[i].key === key) {
+          columnsConfig[i].visible = !columnsConfig[i].visible;
+          break;
+        }
+      }
+      renderColumnsDrawer();
+      renderCards();
+    }
+
+    function addCustomColumn() {
+      var label = document.getElementById('newColLabelInput').value.trim();
+      var defVal = document.getElementById('newColDefaultInput').value.trim() || '-';
+      if (!label) {
+        showToast('اكتب اسم العمود أولاً');
+        return;
+      }
+
+      var key = 'custom_' + (new Date().getTime());
+      columnsConfig.push({
+        key: key,
+        label: label,
+        visible: true,
+        searchable: true,
+        custom: true
+      });
+
+      var i;
+      for (i = 0; i < cards.length; i++) {
+        if (!cards[i].customFields) cards[i].customFields = {};
+        cards[i].customFields[key] = defVal;
+      }
+
+      document.getElementById('newColLabelInput').value = '';
+      document.getElementById('newColDefaultInput').value = '';
+
+      renderColumnsDrawer();
+      renderCards();
+    }
+
+    function deleteCustomColumn(key) {
+      var nextCols = [];
+      var i;
+      for (i = 0; i < columnsConfig.length; i++) {
+        if (columnsConfig[i].key !== key) nextCols.push(columnsConfig[i]);
+      }
+      columnsConfig = nextCols;
+      delete columnFilters[key];
+      for (i = 0; i < cards.length; i++) {
+        if (cards[i].customFields) delete cards[i].customFields[key];
+      }
+      renderColumnsDrawer();
+      renderCards();
+    }
+
+    function renderColumnsDrawer() {
+      var wrap = document.getElementById('columnsToggleList');
+      wrap.innerHTML = '';
+
+      var i;
+      for (i = 0; i < columnsConfig.length; i++) {
+        var col = columnsConfig[i];
+        var row = document.createElement('div');
+        row.className = 'col-toggle-row';
+
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = col.visible ? 'col-switch-pill on' : 'col-switch-pill off';
+        btn.setAttribute('data-col-key', col.key);
+        btn.onclick = function () {
+          toggleColumnVisibility(this.getAttribute('data-col-key'));
+        };
+        btn.innerHTML = '<span>' + col.label + '</span><span class="col-switch-knob"></span>';
+        row.appendChild(btn);
+
+        if (col.custom) {
+          var delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'remove-custom-col-btn';
+          delBtn.title = 'حذف العمود';
+          delBtn.textContent = '✕';
+          delBtn.setAttribute('data-del-key', col.key);
+          delBtn.onclick = function () {
+            deleteCustomColumn(this.getAttribute('data-del-key'));
+          };
+          row.appendChild(delBtn);
+        }
+
+        wrap.appendChild(row);
+      }
+    }
+
+    function getCardCellValue(card, key, now) {
+      if (!now) now = new Date().getTime();
+      if (key === 'ownerName') return card.ownerName || '-';
+      if (key === 'ownerKunya') return card.ownerKunya || '-';
+      if (key === 'username') return card.username || '-';
+      if (key === 'password') return card.password || '-';
+      if (key === 'ownerPhone') return card.ownerPhone || '-';
+      if (key === 'landline') return card.landline || '-';
+      if (key === 'address') return card.address || '-';
+      if (key === 'notes') return card.notes || '-';
+      if (key === 'profile') return card.profile || '-';
+      if (key === 'ip') return card.ip || '-';
+      if (key === 'duration') return card.duration || '-';
+      if (key === 'maxDevices') return String(card.maxDevices || 1);
+      if (key === 'autoRenew') return card.autoRenew || 'لا';
+      if (key === 'usage') return card.usage || '0 GB';
+      if (key === 'debt') return card.debt || '0$';
+      if (key === 'status') {
+        if (card.status === 'unused') return 'غير مستخدمة';
+        if (card.status === 'active') return 'فعّالة';
+        if (card.status === 'expiring') return 'ينتهي بعد فترة';
+        if (card.status === 'expired') return 'منتهي';
+      }
+      if (key === 'conn') {
+        var remSec = card.reconnectUntil && card.reconnectUntil > now
+          ? Math.ceil((card.reconnectUntil - now) / 1000)
+          : 0;
+        if (remSec > 0) return 'مفصول (' + remSec + 'ث)';
+        return card.conn === 'online' ? 'متصل' : 'غير متصل';
+      }
+      return (card.customFields && card.customFields[key]) ? card.customFields[key] : '-';
+    }
+
+    function openAddCardPage() {
+      goTab('add-card');
+    }
+
+    function openDashboardTab() {
+      goTab('dashboard');
+    }
+
+    function openPrintTab() {
+      goTab('print');
+    }
+
+    function toggleCardFilterBar() {
+      document.getElementById('cardFilterPanel').classList.toggle('open');
+    }
+
+    function toggleProfileForm() {
+      document.getElementById('addProfilePanel').classList.toggle('open');
+    }
+
+    function randomDigits(len) {
+      var res = '';
+      var i;
+      for (i = 0; i < len; i++) res += Math.floor(Math.random() * 10);
+      return res;
+    }
+
+    function createCardFromPage() {
+      var profId = parseInt(document.getElementById('genProfile').value, 10);
+      var prof = profiles[0];
+      var i;
+      for (i = 0; i < profiles.length; i++) {
+        if (profiles[i].id === profId) {
+          prof = profiles[i];
+          break;
+        }
+      }
+      if (!prof) return;
+
+      var ownerName = document.getElementById('addFirstName').value.trim();
+      var ownerKunya = document.getElementById('addKunya').value.trim();
+      var nationalId = document.getElementById('addNationalId').value.trim();
+      var ownerPhone = document.getElementById('addMobile').value.trim();
+      var landline = document.getElementById('addLandline').value.trim();
+      var email = document.getElementById('addEmail').value.trim();
+      var address = document.getElementById('addAddress').value.trim();
+      var notes = document.getElementById('addNotes').value.trim();
+      var customUser = document.getElementById('addUsername').value.trim();
+      var customPass = document.getElementById('addPassword').value.trim();
+      var customExpiry = document.getElementById('addExpiryDate').value.trim();
+
+      var customFields = {};
+      for (i = 0; i < columnsConfig.length; i++) {
+        if (columnsConfig[i].custom) customFields[columnsConfig[i].key] = '-';
+      }
+
+      cards.unshift({
+        id: new Date().getTime(),
+        username: customUser || randomDigits(6),
+        password: customPass || randomDigits(4),
+        ownerName: ownerName || '-',
+        ownerKunya: ownerKunya || '-',
+        nationalId: nationalId,
+        ownerPhone: ownerPhone || '-',
+        landline: landline,
+        email: email,
+        address: address,
+        notes: notes,
+        profile: prof.name,
+        rate: prof.rate,
+        ip: '-',
+        duration: customExpiry || prof.duration,
+        maxDevices: 1,
+        autoRenew: 'لا',
+        usage: '0 GB',
+        debt: '0$',
+        status: 'unused',
+        conn: 'offline',
+        reconnectUntil: 0,
+        customFields: customFields
+      });
+
+      var ids = [
+        'addFirstName', 'addKunya', 'addNationalId', 'addMobile',
+        'addLandline', 'addEmail', 'addAddress', 'addNotes',
+        'addUsername', 'addPassword', 'addExpiryDate'
+      ];
+      for (i = 0; i < ids.length; i++) {
+        document.getElementById(ids[i]).value = '';
+      }
+
+      renderAll();
+      openDashboardTab();
+      showToast('تمت إضافة البطاقة بنجاح');
+    }
+
+    function selectPerson(id) {
+      selectedPersonId = id;
+      renderPersonActionBar();
+      renderCards();
+    }
+
+    function clearSelectedPerson() {
+      selectedPersonId = null;
+      renderPersonActionBar();
+      renderCards();
+    }
+
+    function renderPersonActionBar() {
+      var bar = document.getElementById('personActionBar');
+      var meta = document.getElementById('selectedPersonMeta');
+      var icons = document.getElementById('selectedPersonIcons');
+
+      if (!selectedPersonId) {
+        bar.classList.remove('open');
+        icons.innerHTML = '';
+        return;
+      }
+
+      var card = null;
+      var i;
+      for (i = 0; i < cards.length; i++) {
+        if (cards[i].id === selectedPersonId) {
+          card = cards[i];
+          break;
+        }
+      }
+      if (!card) {
+        selectedPersonId = null;
+        bar.classList.remove('open');
+        return;
+      }
+
+      var now = new Date().getTime();
+      var remSec = card.reconnectUntil && card.reconnectUntil > now
+        ? Math.ceil((card.reconnectUntil - now) / 1000)
+        : 0;
+
+      meta.innerHTML =
+        'الحساب: <span>' + card.username + '</span> | ' +
+        'الاسم: <span>' + (card.ownerName || '-') + '</span> | ' +
+        'الكنية: <span>' + (card.ownerKunya || '-') + '</span> | ' +
+        'البروفايل: <span>' + card.profile + '</span>' +
+        (remSec > 0 ? ' <span class="badge badge-pause">مفصول مؤقتاً (' + remSec + 'ث)</span>' : '');
+
+      icons.innerHTML =
+        '<button type="button" class="sq-act act-view" title="معاينة التفاصيل" onclick="openCardModal(' + card.id + ', true)">👁</button>' +
+        '<button type="button" class="sq-act act-edit" title="تعديل البروفايل وكلمة السر" onclick="openCardModal(' + card.id + ', false)">✎</button>' +
+        '<button type="button" class="sq-act act-kick" title="طرد البطاقة" onclick="kickCard(' + card.id + ')">🔔</button>' +
+        '<button type="button" class="sq-act act-renew" title="تفعيل / تجديد البطاقة" onclick="activateOrRenewCard(' + card.id + ')">↻</button>' +
+        '<button type="button" class="sq-act act-disc" title="قطع الاتصال لمدة دقيقة ثم العودة" onclick="disconnectForOneMinute(' + card.id + ')">⇵</button>' +
+        '<button type="button" class="sq-act act-del" title="حذف البطاقة" onclick="deleteCard(' + card.id + ')">✕</button>' +
+        '<button type="button" class="btn btn-sm btn-muted" onclick="clearSelectedPerson()">✕ إغلاق</button>';
+
+      bar.classList.add('open');
+    }
+
+    function openCardModal(id, viewOnly) {
+      var card = null;
+      var i;
+      for (i = 0; i < cards.length; i++) {
+        if (cards[i].id === id) {
+          card = cards[i];
+          break;
+        }
+      }
+      if (!card) return;
+
+      var profileSelect = document.getElementById('editCardProfile');
+      profileSelect.innerHTML = '';
+      var foundProf = false;
+      for (i = 0; i < profiles.length; i++) {
+        var opt = document.createElement('option');
+        opt.value = profiles[i].name;
+        opt.textContent = profiles[i].name + ' (' + profiles[i].rate + ')';
+        if (profiles[i].name === card.profile) {
+          opt.selected = true;
+          foundProf = true;
+        }
+        profileSelect.appendChild(opt);
+      }
+
+      if (!foundProf) {
+        var customOpt = document.createElement('option');
+        customOpt.value = card.profile;
+        customOpt.textContent = card.profile + ' (' + card.rate + ')';
+        customOpt.selected = true;
+        profileSelect.appendChild(customOpt);
+      }
+
+      document.getElementById('editCardId').value = card.id;
+      document.getElementById('editCardUsername').value = card.username;
+      document.getElementById('editCardPassword').value = card.password;
+      document.getElementById('editCardOwnerName').value = card.ownerName === '-' ? '' : (card.ownerName || '');
+      document.getElementById('editCardOwnerKunya').value = card.ownerKunya === '-' ? '' : (card.ownerKunya || '');
+      document.getElementById('editCardNationalId').value = card.nationalId || '';
+      document.getElementById('editCardOwnerPhone').value = card.ownerPhone === '-' ? '' : (card.ownerPhone || '');
+      document.getElementById('editCardLandline').value = card.landline || '';
+      document.getElementById('editCardEmail').value = card.email || '';
+      document.getElementById('editCardAddress').value = card.address || '';
+      document.getElementById('editCardNotes').value = card.notes || '';
+      document.getElementById('editCardIp').value = card.ip || '';
+      document.getElementById('editCardDuration').value = card.duration || '';
+      document.getElementById('editCardMaxDevices').value = card.maxDevices || 1;
+      document.getElementById('editCardAutoRenew').value = card.autoRenew || 'لا';
+      document.getElementById('editCardUsage').value = card.usage || '0 GB';
+      document.getElementById('editCardDebt').value = card.debt || '0$';
+      document.getElementById('editCardStatus').value = card.status;
+      document.getElementById('editCardConn').value = card.conn;
+
+      var customWrap = document.getElementById('customModalFieldsWrap');
+      customWrap.innerHTML = '';
+      if (!card.customFields) card.customFields = {};
+      for (i = 0; i < columnsConfig.length; i++) {
+        var col = columnsConfig[i];
+        if (col.custom) {
+          var div = document.createElement('div');
+          div.innerHTML =
+            '<label>' + col.label + '</label>' +
+            '<input type="text" data-custom-key="' + col.key + '" class="custom-modal-input" value="' + (card.customFields[col.key] || '') + '" />';
+          customWrap.appendChild(div);
+        }
+      }
+
+      var fields = [
+        'editCardUsername', 'editCardPassword', 'editCardOwnerName', 'editCardOwnerKunya',
+        'editCardNationalId', 'editCardOwnerPhone', 'editCardLandline', 'editCardEmail',
+        'editCardAddress', 'editCardNotes', 'editCardProfile', 'editCardIp',
+        'editCardDuration', 'editCardMaxDevices', 'editCardAutoRenew', 'editCardUsage',
+        'editCardDebt', 'editCardStatus', 'editCardConn'
+      ];
+      for (i = 0; i < fields.length; i++) {
+        document.getElementById(fields[i]).disabled = !!viewOnly;
+      }
+      var cInputs = document.querySelectorAll('.custom-modal-input');
+      for (i = 0; i < cInputs.length; i++) {
+        cInputs[i].disabled = !!viewOnly;
+      }
+
+      document.getElementById('modalTitle').textContent = viewOnly
+        ? 'تفاصيل الحساب: ' + card.username
+        : 'تعديل الحساب: ' + card.username;
+      document.getElementById('modalSaveBtn').style.display = viewOnly ? 'none' : 'inline-block';
+
+      document.getElementById('cardEditModal').classList.add('open');
+    }
+
+    function syncRateWithProfile() {
+      var selectedName = document.getElementById('editCardProfile').value;
+      var cardId = parseInt(document.getElementById('editCardId').value, 10);
+      var i;
+      for (i = 0; i < profiles.length; i++) {
+        if (profiles[i].name === selectedName) {
+          var j;
+          for (j = 0; j < cards.length; j++) {
+            if (cards[j].id === cardId) cards[j].rate = profiles[i].rate;
+          }
+          break;
+        }
+      }
+    }
+
+    function saveCardModal() {
+      var id = parseInt(document.getElementById('editCardId').value, 10);
+      var card = null;
+      var i;
+      for (i = 0; i < cards.length; i++) {
+        if (cards[i].id === id) {
+          card = cards[i];
+          break;
+        }
+      }
+      if (!card) return;
+
+      var profName = document.getElementById('editCardProfile').value;
+      var chosenProf = null;
+      for (i = 0; i < profiles.length; i++) {
+        if (profiles[i].name === profName) {
+          chosenProf = profiles[i];
+          break;
+        }
+      }
+
+      card.username = document.getElementById('editCardUsername').value.trim() || card.username;
+      card.password = document.getElementById('editCardPassword').value.trim() || card.password;
+      card.ownerName = document.getElementById('editCardOwnerName').value.trim() || '-';
+      card.ownerKunya = document.getElementById('editCardOwnerKunya').value.trim() || '-';
+      card.nationalId = document.getElementById('editCardNationalId').value.trim();
+      card.ownerPhone = document.getElementById('editCardOwnerPhone').value.trim() || '-';
+      card.landline = document.getElementById('editCardLandline').value.trim();
+      card.email = document.getElementById('editCardEmail').value.trim();
+      card.address = document.getElementById('editCardAddress').value.trim();
+      card.notes = document.getElementById('editCardNotes').value.trim();
+      card.profile = profName;
+      if (chosenProf) card.rate = chosenProf.rate;
+      card.ip = document.getElementById('editCardIp').value.trim() || '-';
+      card.duration = document.getElementById('editCardDuration').value.trim() || card.duration;
+      card.maxDevices = parseInt(document.getElementById('editCardMaxDevices').value, 10) || 1;
+      card.autoRenew = document.getElementById('editCardAutoRenew').value;
+      card.usage = document.getElementById('editCardUsage').value.trim() || '0 GB';
+      card.debt = document.getElementById('editCardDebt').value.trim() || '0$';
+      card.status = document.getElementById('editCardStatus').value;
+      card.conn = document.getElementById('editCardConn').value;
+      if (card.conn === 'online') card.reconnectUntil = 0;
+
+      if (!card.customFields) card.customFields = {};
+      var cInputs = document.querySelectorAll('.custom-modal-input');
+      for (i = 0; i < cInputs.length; i++) {
+        var k = cInputs[i].getAttribute('data-custom-key');
+        card.customFields[k] = cInputs[i].value.trim() || '-';
+      }
+
+      closeCardModal();
+      renderAll();
+      showToast('تم حفظ التعديلات');
+    }
+
+    function closeCardModal() {
+      document.getElementById('cardEditModal').classList.remove('open');
+    }
+
+    function closeModalOnBackdrop(e) {
+      if (e.target && e.target.id === 'cardEditModal') closeCardModal();
+    }
+
+    function disconnectForOneMinute(id) {
+      var card = null;
+      var i;
+      for (i = 0; i < cards.length; i++) {
+        if (cards[i].id === id) {
+          card = cards[i];
+          break;
+        }
+      }
+      if (!card) return;
+      var targetTime = new Date().getTime() + 60000;
+      card.conn = 'offline';
+      card.reconnectUntil = targetTime;
+      if (targetTime > radiusPauseUntil) radiusPauseUntil = targetTime;
+      renderAll();
+      showToast('تم فصل الحساب (' + card.username + ') لمدة دقيقة');
+    }
+
+    function tickAutoReconnect() {
+      var now = new Date().getTime();
+      var changed = false;
+      var i;
+      for (i = 0; i < cards.length; i++) {
+        var c = cards[i];
+        if (c.reconnectUntil && c.reconnectUntil <= now) {
+          c.reconnectUntil = 0;
+          if (c.status !== 'expired') {
+            c.conn = 'online';
+            if (c.status === 'unused') c.status = 'active';
+          }
+          changed = true;
+        }
+      }
+      if (radiusPauseUntil && radiusPauseUntil <= now) {
+        radiusPauseUntil = 0;
+        changed = true;
+      }
+      updateRadiusStatusBanner(now);
+      if (changed) updateStats();
+    }
+
+    function updateRadiusStatusBanner(now) {
+      if (!now) now = new Date().getTime();
+      var mtIpEl = document.getElementById('mtIp');
+      var mtIp = (mtIpEl && mtIpEl.value.trim()) ? mtIpEl.value.trim() : '192.168.88.1';
+      var badges = document.querySelectorAll('.shared-radius-status');
+      var isPaused = radiusPauseUntil && radiusPauseUntil > now;
+      var secLeft = isPaused ? Math.ceil((radiusPauseUntil - now) / 1000) : 0;
+
+      var i;
+      for (i = 0; i < badges.length; i++) {
+        if (isPaused) {
+          badges[i].className = 'status-badge shared-radius-status reconnecting';
+          badges[i].textContent = '⏳ فصل مؤقت بين السيرفر والراديوس (' + secLeft + 'ث)';
+        } else {
+          badges[i].className = 'status-badge shared-radius-status';
+          badges[i].textContent = '● متصل براوتر MikroTik (' + mtIp + ')';
+        }
+      }
+    }
+
+    function kickCard(id) {
+      var i;
+      for (i = 0; i < cards.length; i++) {
+        if (cards[i].id === id) {
+          cards[i].conn = 'offline';
+          cards[i].reconnectUntil = 0;
+          cards[i].status = 'expired';
+          renderAll();
+          showToast('تم طرد البطاقة (' + cards[i].username + ')');
+          break;
+        }
+      }
+    }
+
+    function activateOrRenewCard(id) {
+      var i;
+      for (i = 0; i < cards.length; i++) {
+        if (cards[i].id === id) {
+          cards[i].status = 'active';
+          cards[i].conn = 'online';
+          cards[i].reconnectUntil = 0;
+          renderAll();
+          showToast('تم تفعيل / تجديد البطاقة (' + cards[i].username + ')');
+          break;
+        }
+      }
+    }
+
+    function deleteCard(id) {
+      var nextCards = [];
+      var deletedUser = '';
+      var i;
+      for (i = 0; i < cards.length; i++) {
+        if (cards[i].id !== id) {
+          nextCards.push(cards[i]);
+        } else {
+          deletedUser = cards[i].username;
+        }
+      }
+      cards = nextCards;
+      if (selectedPersonId === id) selectedPersonId = null;
+      renderAll();
+      if (deletedUser) showToast('تم حذف الحساب (' + deletedUser + ')');
+    }
+
+    function addProfile() {
+      var name = document.getElementById('profName').value.trim();
+      var rate = document.getElementById('profSpeedSelect').value;
+      var duration = document.getElementById('profDuration').value.trim();
+      var price = document.getElementById('profPrice').value.trim();
+      if (!name) {
+        showToast('يرجى إدخال اسم الباقة');
+        return;
+      }
+
+      profiles.push({
+        id: new Date().getTime(),
+        name: name,
+        rate: rate,
+        duration: duration || 'مفتوح',
+        price: price || '-'
+      });
+      document.getElementById('profName').value = '';
+      document.getElementById('profDuration').value = '';
+      document.getElementById('profPrice').value = '';
+      renderAll();
+      showToast('تمت إضافة الباقة');
+    }
+
+    function deleteProfile(id) {
+      if (profiles.length <= 1) {
+        showToast('يجب بقاء باقة واحدة على الأقل');
+        return;
+      }
+      var nextProfs = [];
+      var i;
+      for (i = 0; i < profiles.length; i++) {
+        if (profiles[i].id !== id) nextProfs.push(profiles[i]);
+      }
+      profiles = nextProfs;
+      renderAll();
+      showToast('تم حذف الباقة');
+    }
+
+    function toggleCardsAuto() {
+      var btn = document.getElementById('cardsAutoBtn');
+      if (cardsAutoTimer) {
+        clearInterval(cardsAutoTimer);
+        cardsAutoTimer = null;
+        btn.textContent = 'تحديث تلقائي';
+      } else {
+        cardsAutoTimer = setInterval(renderCards, 5000);
+        btn.textContent = 'التحديث مفعل';
+      }
+    }
+
+    function saveCardFilters() {
+      showToast('تم تطبيق الفلاتر الحالية');
+    }
+
+    function exportCardsCSV() {
+      var visCols = [];
+      var i, j;
+      for (i = 0; i < columnsConfig.length; i++) {
+        if (columnsConfig[i].visible) visCols.push(columnsConfig[i]);
+      }
+      var headers = [];
+      for (i = 0; i < visCols.length; i++) headers.push(visCols[i].label);
+      var rows = [headers.join(',')];
+      var now = new Date().getTime();
+      for (i = 0; i < cards.length; i++) {
+        var line = [];
+        for (j = 0; j < visCols.length; j++) {
+          line.push(getCardCellValue(cards[i], visCols[j].key, now));
+        }
+        rows.push(line.join(','));
+      }
+      var blob = new Blob(['\ufeff' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'cards.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportProfilesCSV() {
+      var rows = ['اسم الباقة,السرعة,المدة,السعر'];
+      var i;
+      for (i = 0; i < profiles.length; i++) {
+        rows.push([profiles[i].name, profiles[i].rate, profiles[i].duration, profiles[i].price].join(','));
+      }
+      var blob = new Blob(['\ufeff' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'profiles.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function renderCards() {
+      var thead = document.getElementById('cardsTableHead');
+      var tbody = document.getElementById('cardsTableBody');
+      var visCols = [];
+      var i, j;
+      for (i = 0; i < columnsConfig.length; i++) {
+        if (columnsConfig[i].visible) visCols.push(columnsConfig[i]);
+      }
+
+      var titleHtml = '<tr class="col-title-row"><th>#</th><th>تحديد</th>';
+      var filterHtml = '<tr class="col-filter-row no-print"><th></th><th></th>';
+
+      for (i = 0; i < visCols.length; i++) {
+        var col = visCols[i];
+        titleHtml += '<th>' + col.label + '</th>';
+        if (col.searchable) {
+          var val = columnFilters[col.key] || '';
+          filterHtml += '<th><input class="col-mini-input" type="text" value="' + val + '" placeholder="بحث" data-fcol="' + col.key + '" oninput="onColumnFilterInput(this.getAttribute(\'data-fcol\'), this.value)" /></th>';
+        } else {
+          filterHtml += '<th></th>';
+        }
+      }
+
+      titleHtml += '</tr>';
+      filterHtml += '</tr>';
+      thead.innerHTML = titleHtml + filterHtml;
+
+      var topSearchEl = document.getElementById('globalTopSearch');
+      var expEl = document.getElementById('filterExpiry');
+      var connEl = document.getElementById('filterConn');
+      var topQ = topSearchEl ? topSearchEl.value.trim().toLowerCase() : '';
+      var expFilter = expEl ? expEl.value : 'all';
+      var connFilter = connEl ? connEl.value : 'all';
+      var now = new Date().getTime();
+      tbody.innerHTML = '';
+
+      var rowNum = 0;
+      for (i = 0; i < cards.length; i++) {
+        var c = cards[i];
+        if (topQ) {
+          var pool = [c.ownerName, c.ownerKunya, c.username, c.profile, c.ownerPhone];
+          var hitTop = false;
+          for (j = 0; j < pool.length; j++) {
+            if (((pool[j] || '').toLowerCase()).indexOf(topQ) !== -1) {
+              hitTop = true;
+              break;
+            }
+          }
+          if (!hitTop) continue;
+        }
+        if (expFilter !== 'all' && c.status !== expFilter) continue;
+        if (connFilter !== 'all' && c.conn !== connFilter) continue;
+
+        var matchedColFilters = true;
+        for (j = 0; j < visCols.length; j++) {
+          var fVal = (columnFilters[visCols[j].key] || '').trim().toLowerCase();
+          if (fVal) {
+            var cellStr = getCardCellValue(c, visCols[j].key, now).toLowerCase();
+            if (cellStr.indexOf(fVal) === -1) {
+              matchedColFilters = false;
+              break;
+            }
+          }
+        }
+        if (!matchedColFilters) continue;
+
+        rowNum++;
+        var isSelected = selectedPersonId === c.id;
+
+        var cellsHtml =
+          '<td>' + rowNum + '</td>' +
+          '<td><input type="checkbox" ' + (isSelected ? 'checked' : '') + ' onchange="selectPerson(' + c.id + ')" style="width:auto;" /></td>';
+
+        for (j = 0; j < visCols.length; j++) {
+          var cCol = visCols[j];
+          var cVal = getCardCellValue(c, cCol.key, now);
+          if (cCol.key === 'status') {
+            var cls = 'badge-unused';
+            if (c.status === 'active') cls = 'badge-active';
+            if (c.status === 'expiring') cls = 'badge-expiring';
+            if (c.status === 'expired') cls = 'badge-expired';
+            cellsHtml += '<td><span class="badge ' + cls + '">' + cVal + '</span></td>';
+          } else if (cCol.key === 'conn') {
+            var remSec = c.reconnectUntil && c.reconnectUntil > now
+              ? Math.ceil((c.reconnectUntil - now) / 1000)
+              : 0;
+            var cCls = remSec > 0 ? 'badge-pause' : (c.conn === 'online' ? 'badge-online' : 'badge-offline');
+            cellsHtml += '<td><span class="badge ' + cCls + '">' + cVal + '</span></td>';
+          } else if (cCol.key === 'ownerName' || cCol.key === 'username' || cCol.key === 'profile') {
+            cellsHtml += '<td><a class="sheet-link" onclick="selectPerson(' + c.id + ')">' + cVal + '</a></td>';
+          } else {
+            cellsHtml += '<td>' + cVal + '</td>';
+          }
+        }
+
+        tbody.innerHTML += '<tr class="' + (isSelected ? 'selected-person' : '') + '">' + cellsHtml + '</tr>';
+      }
+    }
+
+    function onColumnFilterInput(key, value) {
+      columnFilters[key] = value;
+      renderCards();
+    }
+
+    function renderProfiles() {
+      var tbody = document.getElementById('profilesTableBody');
+      var select = document.getElementById('genProfile');
+      var qEl = document.getElementById('profSearchInput');
+      var q = qEl ? qEl.value.trim().toLowerCase() : '';
+      tbody.innerHTML = '';
+      select.innerHTML = '';
+
+      var idx = 0;
+      var i;
+      for (i = 0; i < profiles.length; i++) {
+        var p = profiles[i];
+        select.innerHTML += '<option value="' + p.id + '">' + p.name + ' (' + p.rate + ')</option>';
+        if (q && p.name.toLowerCase().indexOf(q) === -1 && p.rate.toLowerCase().indexOf(q) === -1) continue;
+        idx++;
+        tbody.innerHTML +=
+          '<tr>' +
+            '<td>' + idx + '</td>' +
+            '<td>' + p.name + '</td>' +
+            '<td><strong>' + p.rate + '</strong></td>' +
+            '<td>' + p.duration + '</td>' +
+            '<td>' + p.price + '</td>' +
+            '<td><button type="button" class="btn btn-sm btn-danger" onclick="deleteProfile(' + p.id + ')">حذف</button></td>' +
+          '</tr>';
+      }
+    }
+
+    function renderPrintCards() {
+      var grid = document.getElementById('printGrid');
+      var modeEl = document.getElementById('printFilterMode');
+      var mode = modeEl ? modeEl.value : 'unused';
+      grid.innerHTML = '';
+      var list = [];
+      var i;
+      for (i = 0; i < cards.length; i++) {
+        if (mode === 'all' || cards[i].status === 'unused') list.push(cards[i]);
+      }
+      if (list.length === 0) {
+        grid.innerHTML = '<p style="color:var(--muted);">لا توجد بطاقات مطابقة حالياً للطباعة.</p>';
+        return;
+      }
+      for (i = 0; i < list.length; i++) {
+        var c = list[i];
+        grid.innerHTML +=
+          '<div class="voucher">' +
+            '<h4>بطاقة إنترنت</h4>' +
+            '<div>البروفايل: <strong>' + c.profile + '</strong></div>' +
+            '<div class="code">المستخدم: ' + c.username + '<br>الرمز: ' + c.password + '</div>' +
+            '<small>الاسم: ' + (c.ownerName || '-') + ' | الكنية: ' + (c.ownerKunya || '-') + '</small>' +
+            '<small>الجوال: ' + (c.ownerPhone || '-') + '</small>' +
+            '<small>السرعة: ' + c.rate + ' | ينتهي في: ' + c.duration + '</small>' +
+          '</div>';
+      }
+    }
+
+    function updateStats() {
+      var totalCards = cards.length;
+      var onlineCount = 0;
+      var offlineCount = 0;
+      var expiringCount = 0;
+      var expiredCount = 0;
+      var connectedUsersCount = 0;
+      var i;
+
+      for (i = 0; i < cards.length; i++) {
+        var c = cards[i];
+        if (c.conn === 'online') onlineCount++;
+        if (c.conn === 'offline') offlineCount++;
+        if (c.status === 'expiring') expiringCount++;
+        if (c.status === 'expired') expiredCount++;
+        if (c.conn === 'online' && c.status !== 'expired') connectedUsersCount++;
+      }
+
+      document.getElementById('statTotalCards').textContent = totalCards;
+      document.getElementById('statTotalUsers').textContent = connectedUsersCount;
+      document.getElementById('statOnline').textContent = onlineCount;
+      document.getElementById('statOffline').textContent = offlineCount;
+      document.getElementById('statExpiring').textContent = expiringCount;
+      document.getElementById('statExpired').textContent = expiredCount;
+    }
+
+    function updateRouterScript() {
+      var radIp = document.getElementById('radIp').value.trim();
+      var secret = document.getElementById('radSecret').value.trim();
+      var service = document.getElementById('serviceType').value;
+
+      updateRadiusStatusBanner();
+
+      var cmd = '/radius add service=' + service + ' address=' + radIp + ' secret="' + secret + '" authentication-port=1812 accounting-port=1813\n';
+      if (service === 'hotspot') {
+        cmd += '/ip hotspot profile set [find default=yes] use-radius=yes radius-interim-update=5m';
+      } else {
+        cmd += '/ppp aaa set use-radius=yes accounting=yes interim-update=5m';
+      }
+      document.getElementById('mtCommandBox').textContent = cmd;
+    }
+
+    function copyRouterScript() {
+      var text = document.getElementById('mtCommandBox').textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text);
+      }
+      showToast('تم نسخ أمر MikroTik');
+    }
+
+    function renderAll() {
+      renderProfiles();
+      renderCards();
+      renderPersonActionBar();
+      renderPrintCards();
+      renderAccountUI();
+      renderSubUsersTable();
+      updateStats();
+      updateRouterScript();
+    }
+
+    document.getElementById('loginSubmitBtn').onclick = submitLogin;
+    document.getElementById('logoutBtn').onclick = logoutAccount;
+    document.getElementById('sidebarCloseBtn').onclick = toggleMainMenu;
+    document.getElementById('topMenuToggleBtn').onclick = toggleMainMenu;
+
+    updateClock();
+    populateSpeedOptions();
+    renderAll();
+    applyAuthGate();
+    setInterval(updateClock, 1000);
+    setInterval(tickAutoReconnect, 1000);
+  </script>
+</body>
+</html>
