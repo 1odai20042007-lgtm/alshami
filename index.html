@@ -336,6 +336,30 @@
     }
     .filter-row .field { flex: 1 1 220px; }
     .filter-row select { max-width: 220px; }
+
+    .toast-wrap {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      z-index: 2000;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 360px;
+    }
+    .toast {
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.25);
+      border-right: 4px solid #38bdf8;
+    }
+    .toast.success { border-right-color: #10b981; }
+    .toast.error { border-right-color: #ef4444; }
+    .action-btns { display: flex; gap: 5px; flex-wrap: wrap; }
   </style>
 </head>
 <body>
@@ -348,7 +372,7 @@
         <span class="brand-pill">نظام إدارة الشبكة المحمي • odai</span>
       </div>
       <h2 class="lock-title">تسجيل الدخول - شبكة الشامي</h2>
-      <p class="lock-sub">اختر حساباً محفوظاً أو أدخل البريد الإلكتروني وكلمة السر</p>
+      <p class="lock-sub">اختر حساباً محفوظاً أو أدخل اسم المستخدم أو البريد الإلكتروني وكلمة السر</p>
 
       <div id="savedAccBox" class="saved-box" style="display:none;">
         <label for="savedAccSel">الحسابات المحفوظة على هذا المتصفح</label>
@@ -360,8 +384,8 @@
 
       <form autocomplete="off" onsubmit="event.preventDefault(); loginNow();">
         <div class="field">
-          <label for="inEmail">البريد الإلكتروني</label>
-          <input type="email" id="inEmail" name="shami_user_email" value="" placeholder="example@gmail.com" autocomplete="off">
+          <label for="inEmail">اسم المستخدم أو البريد الإلكتروني</label>
+          <input type="text" id="inEmail" name="shami_user_login" value="" placeholder="odai أو example@gmail.com" autocomplete="off">
         </div>
         <br>
         <div class="field">
@@ -385,7 +409,7 @@
       <div class="topbar-actions">
         <span id="whoBadge" class="user-chip">-</span>
         <span id="syncStatus" class="sync-badge">جاري التحقق من المزامنة...</span>
-        <button type="button" class="btn-light" onclick="configureCloudUrl()">إعداد المزامنة</button>
+        <button type="button" class="btn-light" onclick="openCloudModal()">إعداد المزامنة</button>
         <button type="button" class="btn-light" onclick="forceSyncNow()">مزامنة الآن</button>
         <button type="button" class="btn-light" onclick="refreshPageNow()">تحديث (F5)</button>
         <button type="button" class="btn-light" onclick="exportBackup()">تصدير نسخة</button>
@@ -550,7 +574,7 @@
         <h2>إضافة حساب جديد وإدارة الصلاحيات</h2>
       </div>
       <div class="grid">
-        <div class="field"><label for="newEm">البريد الإلكتروني</label><input type="email" id="newEm" autocomplete="off"></div>
+        <div class="field"><label for="newEm">اسم المستخدم أو البريد الإلكتروني</label><input type="text" id="newEm" placeholder="مثال: ali أو ali@gmail.com" autocomplete="off"></div>
         <div class="field"><label for="newPw">كلمة السر</label><input type="text" id="newPw" autocomplete="off"></div>
         <div class="field">
           <label for="newRl">الصلاحية</label>
@@ -561,7 +585,7 @@
       <div id="accMsg" class="msg-ok"></div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>الإيميل</th><th>الحالة الأمنية</th><th>الصلاحية</th><th>تغيير الصلاحية (سوبر أدمن)</th><th>حذف</th></tr></thead>
+          <thead><tr><th>المستخدم / الإيميل</th><th>الحالة الأمنية</th><th>الصلاحية</th><th>تغيير الصلاحية (سوبر أدمن)</th><th>حذف</th></tr></thead>
           <tbody id="accRows"></tbody>
         </table>
       </div>
@@ -596,8 +620,33 @@
       <div class="modal-actions">
         <button type="button" class="btn-teal" onclick="renewSubFromModal(30)">تجديد +30 يوم من اليوم</button>
         <button type="button" class="btn-slate" onclick="closeEditModal()">إلغاء</button>
-       <button type="button" class="btn-primary" onclick="saveEditModal()">حفظ التعديلات</button>
-     </div><script>
+        <button type="button" class="btn-primary" onclick="saveEditModal()">حفظ التعديلات</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة إعداد المزامنة السحابية -->
+  <div id="cloudModal" class="modal-backdrop" onclick="if(event.target===this)closeCloudModal()">
+    <div class="modal-card" style="max-width:520px;">
+      <div class="modal-head">
+        <h3>إعداد المزامنة السحابية</h3>
+        <button type="button" class="modal-close" onclick="closeCloudModal()">إغلاق ✕</button>
+      </div>
+      <div class="field">
+        <label for="cloudUrlInput">رابط Firebase Realtime Database (اتركه فارغاً للوضع المحلي)</label>
+        <input type="url" id="cloudUrlInput" placeholder="https://your-project.firebaseio.com">
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-slate" onclick="closeCloudModal()">إلغاء</button>
+        <button type="button" class="btn-primary" onclick="saveCloudModal()">حفظ وإعداد المزامنة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- حاوية الإشعارات -->
+  <div id="toastWrap" class="toast-wrap" aria-live="polite"></div>
+
+  <script>
     var OWNER_TAG = "odai";
     var SUPER_EM = "odai2004@gmail.com";
     var SUPER_PW = "odai2004";
@@ -611,6 +660,21 @@
     var SHAMCASH_NAME = "عدي عبد الكريم الشامي";
     var SHAMCASH_CODE = "5397f7d048210256d22d3f8080ad6bac";
     var SHAMCASH_QR_URL = "https://1odai20042007-lqtm.github.io/alshami/shamcash.jpg";
+
+    var activeUser = null;
+    var mergeMode = null;
+
+    function showToast(msg, type) {
+      var wrap = document.getElementById("toastWrap");
+      if (!wrap) return;
+      var el = document.createElement("div");
+      el.className = "toast " + (type || "");
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(function() {
+        if (el.parentNode) el.parentNode.removeChild(el);
+      }, 3600);
+    }
 
     function parseNumSafe(val) {
       if (typeof val === "number") return isFinite(val) ? val : 0;
@@ -676,9 +740,7 @@
     var lockUntilTs = 0;
 
     var lastActivityTs = Date.now();
-    function touchActivity() {
-      lastActivityTs = Date.now();
-    }
+    function touchActivity() { lastActivityTs = Date.now(); }
     ["click", "keydown", "mousemove", "scroll", "touchstart"].forEach(function(evName) {
       document.addEventListener(evName, touchActivity, { passive: true });
     });
@@ -695,6 +757,7 @@
       var sel = document.getElementById("autoLockMin");
       if (!sel) return;
       try { localStorage.setItem(AUTOLOCK_KEY, String(sel.value)); } catch (e) {}
+      showToast("تم حفظ إعداد القفل التلقائي.", "success");
     }
 
     setInterval(function() {
@@ -751,43 +814,12 @@
 
     function getRenewalInfo(renewISO) {
       var dt = parseDateLocal(renewISO);
-      if (!dt) {
-        return { code: "active", label: "بدون موعد", sub: "لم يحدد تاريخ تجديد", badgeClass: "b-ok" };
-      }
-      var elapsedSinceRenew = daysDiffFromToday(renewISO);
-      var daysLeft = -elapsedSinceRenew;
-
-      if (daysLeft < 0) {
-        var lateDays = Math.abs(daysLeft);
-        return {
-          code: "expired",
-          label: "منتهي (" + lateDays + "ي)",
-          sub: "متأخر منذ " + lateDays + " يوم",
-          badgeClass: "b-exp"
-        };
-      }
-      if (daysLeft === 0) {
-        return {
-          code: "soon",
-          label: "ينتهي اليوم",
-          sub: "موعد التجديد اليوم",
-          badgeClass: "b-soon"
-        };
-      }
-      if (daysLeft <= 3) {
-        return {
-          code: "soon",
-          label: "باقي " + daysLeft + "ي",
-          sub: "ينتهي خلال " + daysLeft + " أيام",
-          badgeClass: "b-soon"
-        };
-      }
-      return {
-        code: "active",
-        label: "ساري (باقي " + daysLeft + "ي)",
-        sub: "متبقي " + daysLeft + " يوم للتجديد",
-        badgeClass: "b-ok"
-      };
+      if (!dt) return { code: "active", label: "بدون موعد", sub: "لم يحدد تاريخ تجديد", badgeClass: "b-ok" };
+      var daysLeft = -daysDiffFromToday(renewISO);
+      if (daysLeft < 0) return { code: "expired", label: "منتهي (" + Math.abs(daysLeft) + "ي)", sub: "متأخر منذ " + Math.abs(daysLeft) + " يوم", badgeClass: "b-exp" };
+      if (daysLeft === 0) return { code: "soon", label: "ينتهي اليوم", sub: "موعد التجديد اليوم", badgeClass: "b-soon" };
+      if (daysLeft <= 3) return { code: "soon", label: "باقي " + daysLeft + "ي", sub: "ينتهي خلال " + daysLeft + " أيام", badgeClass: "b-soon" };
+      return { code: "active", label: "ساري (باقي " + daysLeft + "ي)", sub: "متبقي " + daysLeft + " يوم للتجديد", badgeClass: "b-ok" };
     }
 
     function initDefaultNewSubDates() {
@@ -797,43 +829,33 @@
       if (rEl && !rEl.value) rEl.value = getTodayISO(30);
     }
 
-    function getCloudUrl() {
-      return String(CLOUD_DB_URL || "").trim().replace(/\/+$/, "");
+    function getCloudUrl() { return String(CLOUD_DB_URL || "").trim().replace(/\/+$/, ""); }
+    function openCloudModal() {
+      var inp = document.getElementById("cloudUrlInput");
+      if (inp) inp.value = getCloudUrl();
+      document.getElementById("cloudModal").classList.add("open");
     }
-
-    function configureCloudUrl() {
-      var cur = getCloudUrl();
-      var next = prompt("أدخل رابط Firebase Realtime Database للمزامنة بين الهاتف واللابتوب (اتركه فارغاً للإلغاء):", cur);
-      if (next === null) return;
-      CLOUD_DB_URL = String(next || "").trim();
+    function closeCloudModal() { document.getElementById("cloudModal").classList.remove("open"); }
+    function saveCloudModal() {
+      var inp = document.getElementById("cloudUrlInput");
+      CLOUD_DB_URL = inp ? String(inp.value || "").trim() : "";
       try {
         if (CLOUD_DB_URL) localStorage.setItem(CLOUD_URL_KEY, CLOUD_DB_URL);
         else localStorage.removeItem(CLOUD_URL_KEY);
       } catch (e) {}
-      if (getCloudUrl()) {
-        setSyncBadge("جاري الاتصال بالسحابة...");
-        forceSyncNow();
-      } else {
-        setSyncBadge("حساب منفصل • وضع محلي (" + OWNER_TAG + ")");
-      }
+      closeCloudModal();
+      if (getCloudUrl()) { setSyncBadge("جاري الاتصال بالسحابة..."); forceSyncNow(); }
+      else { setSyncBadge("حساب منفصل • وضع محلي (" + OWNER_TAG + ")"); showToast("تم التبديل إلى الوضع المحلي.", "success"); }
     }
 
     function escapeHtml(str) {
       return String(str == null ? "" : str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
     }
 
-    function genId() {
-      return "id_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
-    }
-
-    function makeEmptyAcc() {
-      return { owner: OWNER_TAG, subs: [], exps: [], rate: 15000, updatedAt: 0 };
-    }
+    function genId() { return "id_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7); }
+    function makeEmptyAcc() { return { owner: OWNER_TAG, subs: [], exps: [], rate: 15000, updatedAt: 0 }; }
 
     var globalState = {
       owner: OWNER_TAG,
@@ -841,961 +863,512 @@
         { email: SUPER_EM, password: SUPER_PW, role: "superadmin" },
         { email: "odai@gmail.com", password: "1234", role: "limited" }
       ],
-      accounts: {},
+      accounts: {
+        "odai2004@gmail.com": {
+          owner: OWNER_TAG, rate: 15000, updatedAt: 1700000000000,
+          subs: [
+            { id: "sub_demo_1", name: "أحمد المحمود", phone: "963944112233", cur: "SYP", fee: 75000, paid: 75000, mb: 120, mbPrice: 0, startDate: getTodayISO(-12), renewDate: getTodayISO(18) },
+            { id: "sub_demo_2", name: "سارة الخالد", phone: "963955667788", cur: "USD", fee: 15, paid: 10, mb: 0, mbPrice: 0, startDate: getTodayISO(-28), renewDate: getTodayISO(2) },
+            { id: "sub_demo_3", name: "محمود العلي", phone: "963988119922", cur: "SYP", fee: 90000, paid: 40000, mb: 250, mbPrice: 100, startDate: getTodayISO(-36), renewDate: getTodayISO(-6) }
+          ],
+          exps: [
+            { id: "exp_demo_1", title: "مازوت المولد", cur: "SYP", amt: 120000 },
+            { id: "exp_demo_2", title: "كابل فايبر احتياط", cur: "USD", amt: 8 }
+          ]
+        }
+      },
       usersUpdatedAt: 0
     };
 
     var knownLogins = [];
-
-    function accKey(email) {
-      return String(email || "").trim().toLowerCase();
-    }
+    function accKey(email) { return String(email || "").trim().toLowerCase(); }
 
     function normalizeSubs(subs) {
       if (!Array.isArray(subs)) return [];
       return subs.map(function(s) {
-        return {
-          id: s && s.id ? String(s.id) : genId(),
-          name: s && s.name ? String(s.name) : "",
-          phone: s && s.phone ? String(s.phone) : "",
-          currency: s && s.currency === "USD" ? "USD" : "SYP",
-          fee: parseNumSafe(s && s.fee),
-          paid: parseNumSafe(s && s.paid),
-          mb: parseNumSafe(s && s.mb),
-          mbPrice: parseNumSafe(s && s.mbPrice),
-          startDate: s && s.startDate ? String(s.startDate) : getTodayISO(0),
-          renewDate: s && s.renewDate ? String(s.renewDate) : getTodayISO(30)
-        };
+        var item = Object.assign({}, s);
+        item.id = item.id || genId();
+        item.name = String(item.name || "");
+        item.phone = String(item.phone || "");
+        item.cur = (item.cur === "USD") ? "USD" : "SYP";
+        item.fee = parseNumSafe(item.fee); item.paid = parseNumSafe(item.paid);
+        item.mb = parseNumSafe(item.mb); item.mbPrice = parseNumSafe(item.mbPrice);
+        item.startDate = item.startDate || getTodayISO(0);
+        item.renewDate = item.renewDate || getTodayISO(30);
+        return item;
       });
     }
 
     function normalizeExps(exps) {
       if (!Array.isArray(exps)) return [];
-      return exps.map(function(x) {
-        return {
-          id: x && x.id ? String(x.id) : genId(),
-          title: x && x.title ? String(x.title) : "",
-          currency: x && x.currency === "USD" ? "USD" : "SYP",
-          amount: parseNumSafe(x && x.amount)
-        };
+      return exps.map(function(e) {
+        var item = Object.assign({}, e);
+        item.id = item.id || genId();
+        item.title = String(item.title || "");
+        item.cur = (item.cur === "USD") ? "USD" : "SYP";
+        item.amt = parseNumSafe(item.amt);
+        return item;
       });
     }
 
-    function getAcc(email) {
+    function ensureAccount(email) {
       var k = accKey(email);
       if (!k) return makeEmptyAcc();
-      if (!globalState.accounts[k] || typeof globalState.accounts[k] !== "object") {
-        globalState.accounts[k] = makeEmptyAcc();
+      if (!globalState.accounts) globalState.accounts = {};
+      if (!globalState.accounts[k]) globalState.accounts[k] = makeEmptyAcc();
+      else {
+        var acc = globalState.accounts[k];
+        acc.subs = normalizeSubs(acc.subs);
+        acc.exps = normalizeExps(acc.exps);
+        acc.rate = parseNumSafe(acc.rate) || 15000;
+        acc.updatedAt = parseNumSafe(acc.updatedAt) || 0;
       }
-      var a = globalState.accounts[k];
-      a.owner = OWNER_TAG;
-      a.subs = normalizeSubs(a.subs);
-      a.exps = normalizeExps(a.exps);
-      if (!(parseNumSafe(a.rate) > 0)) a.rate = 15000;
-      if (typeof a.updatedAt !== "number") a.updatedAt = 0;
-      return a;
+      return globalState.accounts[k];
     }
 
     function loadKnownLogins() {
       try {
-        var raw = localStorage.getItem(KNOWN_LOGINS_KEY);
-        if (raw) {
-          var arr = JSON.parse(raw);
-          if (Array.isArray(arr)) {
-            knownLogins = arr.filter(function(item) { return item && item.email; });
-          }
-        }
-      } catch (e) {}
+        var arr = JSON.parse(localStorage.getItem(KNOWN_LOGINS_KEY) || "[]");
+        knownLogins = Array.isArray(arr) ? arr : [];
+      } catch (e) { knownLogins = []; }
+    }
+    function saveKnownLogins() { try { localStorage.setItem(KNOWN_LOGINS_KEY, JSON.stringify(knownLogins)); } catch (e) {} }
+    function isSuperIdentifier(val) {
+      var k = accKey(val);
+      return k === accKey(SUPER_EM) || k === "odai_super" || k === "superadmin";
     }
 
-    function saveKnownLogins() {
-      try {
-        localStorage.setItem(KNOWN_LOGINS_KEY, JSON.stringify(knownLogins));
-      } catch (e) {}
-    }
-
-    // يُحفظ الحساب في القائمة فقط بعد إتمام تسجيل الدخول بنجاح
-    function rememberLoginAccount(email, passwordHashOrPlain, role) {
+    function rememberLogin(email, role) {
       var k = accKey(email);
-      if (!k) return;
-      var val = String(passwordHashOrPlain || "");
-      var promise = val.indexOf("sha256:") === 0 ? Promise.resolve(val) : hashPassword(val);
-      promise.then(function(hashed) {
-        var entry = { email: k, passwordHash: hashed, role: role || "limited" };
-        var idx = knownLogins.findIndex(function(x) { return accKey(x.email) === k; });
-        if (idx >= 0) knownLogins[idx] = entry;
-        else knownLogins.unshift(entry);
-        saveKnownLogins();
-        renderSavedAccountsBox(k);
-      });
+      if (!k || role === "superadmin" || isSuperIdentifier(k)) return;
+      loadKnownLogins();
+      knownLogins = knownLogins.filter(function(x) { return x.role !== "superadmin" && !isSuperIdentifier(x.email); });
+      var found = false;
+      for (var i = 0; i < knownLogins.length; i++) {
+        if (accKey(knownLogins[i].email) === k) { knownLogins[i].role = role || knownLogins[i].role || "limited"; knownLogins[i].lastLogin = Date.now(); found = true; break; }
+      }
+      if (!found) knownLogins.push({ email: k, role: role || "limited", lastLogin: Date.now() });
+      saveKnownLogins();
+      renderSavedAccountsBox();
     }
 
-    function renderSavedAccountsBox(selectedEmail) {
-      var box = document.getElementById("savedAccBox");
-      var sel = document.getElementById("savedAccSel");
+    function renderSavedAccountsBox() {
+      loadKnownLogins();
+      var box = document.getElementById("savedAccBox"), sel = document.getElementById("savedAccSel");
       if (!box || !sel) return;
-      if (!knownLogins.length) {
-        box.style.display = "none";
-        sel.innerHTML = "";
-        return;
-      }
+      var visibleLogins = knownLogins.filter(function(item) { return item && item.role !== "superadmin" && !isSuperIdentifier(item.email); });
+      if (!visibleLogins.length) { box.style.display = "none"; return; }
       box.style.display = "block";
       var html = '<option value="">-- اختر حساباً محفوظاً --</option>';
-      knownLogins.forEach(function(item) {
-        var isSel = selectedEmail && accKey(item.email) === accKey(selectedEmail);
-        html += '<option value="' + escapeHtml(item.email) + '"' + (isSel ? " selected" : "") + '>' + escapeHtml(item.email) + '</option>';
+      visibleLogins.forEach(function(item) {
+        var roleLabel = item.role === "admin" ? "أدمن" : "محدود";
+        html += '<option value="' + escapeHtml(item.email) + '">' + escapeHtml(item.email) + ' (' + roleLabel + ')</option>';
       });
       sel.innerHTML = html;
     }
 
     function pickSavedAccount(email) {
-      var k = accKey(email);
-      if (!k) return;
-      document.getElementById("inEmail").value = k;
-      document.getElementById("inPass").value = "";
-      document.getElementById("inPass").focus();
-      document.getElementById("errBox").textContent = "أدخل كلمة السر للحساب المحفوظ";
+      document.getElementById("inEmail").value = email || "";
+      var p = document.getElementById("inPass"); p.value = ""; p.focus();
     }
-
     function removeSavedAccount() {
-      var sel = document.getElementById("savedAccSel");
-      if (!sel || !sel.value) return;
-      var k = accKey(sel.value);
-      knownLogins = knownLogins.filter(function(x) { return accKey(x.email) !== k; });
-      saveKnownLogins();
-      if (accKey(document.getElementById("inEmail").value) === k) {
-        document.getElementById("inEmail").value = "";
-        document.getElementById("inPass").value = "";
-      }
-      renderSavedAccountsBox("");
+      var target = accKey(document.getElementById("savedAccSel").value);
+      if (!target) return;
+      loadKnownLogins();
+      knownLogins = knownLogins.filter(function(x) { return accKey(x.email) !== target; });
+      saveKnownLogins(); renderSavedAccountsBox();
+      showToast("تمت إزالة الحساب من القائمة المحفوظة.", "success");
     }
 
-    function resetLoginInputsBlank() {
-      var emEl = document.getElementById("inEmail");
-      var pwEl = document.getElementById("inPass");
-      if (emEl) emEl.value = "";
-      if (pwEl) pwEl.value = "";
-    }
-
-    function migrateUserPasswordsToHash() {
-      var tasks = globalState.users.map(function(u) {
-        var pw = String(u.password || "");
-        if (!pw || pw.indexOf("sha256:") === 0) return Promise.resolve();
-        return hashPassword(pw).then(function(h) { u.password = h; });
-      });
-      return Promise.all(tasks);
-    }
-
-    (function loadAllDataSafely() {
-      var hasV2Accs = false;
+    function loadLocalState() {
       try {
-        var rawV2 = localStorage.getItem(V2_STORE_KEY) || localStorage.getItem("shami_multi_acc_v2");
+        var rawV2 = localStorage.getItem(V2_STORE_KEY);
         if (rawV2) {
-          var pV2 = JSON.parse(rawV2);
-          if (pV2 && Array.isArray(pV2.users) && pV2.users.length) globalState.users = pV2.users;
-          if (pV2 && pV2.accounts && typeof pV2.accounts === "object") {
-            globalState.accounts = pV2.accounts;
-            hasV2Accs = true;
-          }
-          if (typeof pV2.usersUpdatedAt === "number") globalState.usersUpdatedAt = pV2.usersUpdatedAt;
-        }
-      } catch (e) {}
-
-      try {
-        var rawOld = localStorage.getItem(LEGACY_STORE_KEY);
-        if (rawOld) {
-          var pOld = JSON.parse(rawOld);
-          if (pOld && Array.isArray(pOld.users) && pOld.users.length) {
-            pOld.users.forEach(function(ou) {
-              if (ou && ou.email && !globalState.users.some(function(u) { return accKey(u.email) === accKey(ou.email); })) {
-                globalState.users.push(ou);
-              }
-            });
-          }
-          var superAcc = getAcc(SUPER_EM);
-          if (!hasV2Accs || (superAcc.subs.length === 0 && superAcc.exps.length === 0)) {
-            if (Array.isArray(pOld.subs)) superAcc.subs = normalizeSubs(pOld.subs);
-            if (Array.isArray(pOld.exps)) superAcc.exps = normalizeExps(pOld.exps);
-            if (parseNumSafe(pOld.rate) > 0) superAcc.rate = parseNumSafe(pOld.rate);
-            superAcc.updatedAt = Date.now();
+          var parsed = JSON.parse(rawV2);
+          if (parsed && typeof parsed === "object") {
+            globalState.owner = OWNER_TAG;
+            globalState.users = Array.isArray(parsed.users) && parsed.users.length ? parsed.users : globalState.users;
+            globalState.accounts = (parsed.accounts && typeof parsed.accounts === "object") ? parsed.accounts : globalState.accounts;
+            globalState.usersUpdatedAt = parseNumSafe(parsed.usersUpdatedAt) || 0;
           }
         }
       } catch (e) {}
-
-      if (!globalState.users.some(function(u) { return accKey(u.email) === SUPER_EM; })) {
+      if (!globalState.users.some(function(u) { return accKey(u.email) === accKey(SUPER_EM); })) {
         globalState.users.unshift({ email: SUPER_EM, password: SUPER_PW, role: "superadmin" });
       }
       if (!globalState.users.some(function(u) { return accKey(u.email) === "odai@gmail.com"; })) {
         globalState.users.push({ email: "odai@gmail.com", password: "1234", role: "limited" });
       }
-
-      migrateUserPasswordsToHash().then(function() {
-        try { localStorage.setItem(V2_STORE_KEY, JSON.stringify(globalState)); } catch (e) {}
-      });
-
-      getAcc(SUPER_EM);
-      getAcc("odai@gmail.com");
-      loadKnownLogins();
-      renderSavedAccountsBox("");
-      resetLoginInputsBlank();
-      initDefaultNewSubDates();
-      var alSel = document.getElementById("autoLockMin");
-      if (alSel) alSel.value = String(getAutoLockMinutes());
-      pullUsersFromCloud();
-    })();
-
-    var activeUser = null;
-    var mergeCurMode = null;
-
-    function setSyncBadge(txt) {
-      var b = document.getElementById("syncStatus");
-      if (b) b.textContent = txt;
+      Object.keys(globalState.accounts || {}).forEach(function(k) { ensureAccount(k); });
     }
 
-    function saveState(skipCloud, usersChanged) {
-      try {
-        if (usersChanged) globalState.usersUpdatedAt = Date.now();
-        localStorage.setItem(V2_STORE_KEY, JSON.stringify(globalState));
-        if (activeUser) {
-          var cur = getAcc(activeUser.email);
-          cur.updatedAt = Date.now();
-          if (accKey(activeUser.email) === SUPER_EM) {
-            localStorage.setItem(LEGACY_STORE_KEY, JSON.stringify({
-              users: globalState.users,
-              subs: cur.subs,
-              exps: cur.exps,
-              rate: cur.rate
-            }));
-          }
-          if (!skipCloud && getCloudUrl()) {
-            pushCloud(accKey(activeUser.email), cur);
-            if (usersChanged) pushUsersToCloud();
-          }
-        } else if (!skipCloud && usersChanged && getCloudUrl()) {
-          pushUsersToCloud();
-        }
-      } catch (e) {}
-    }
+    function saveLocalState() { try { globalState.owner = OWNER_TAG; localStorage.setItem(V2_STORE_KEY, JSON.stringify(globalState)); } catch (e) {} }
+    function setSyncBadge(text) { var el = document.getElementById("syncStatus"); if (el) el.textContent = text; }
 
-    function pushUsersToCloud() {
+    function cloudPushState() {
       var base = getCloudUrl();
-      if (!base) return;
-      migrateUserPasswordsToHash().then(function() {
-        fetch(base + "/shami_users_directory_" + OWNER_TAG + ".json", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            owner: OWNER_TAG,
-            users: globalState.users,
-            updatedAt: globalState.usersUpdatedAt || Date.now()
-          })
-        }).catch(function() {});
-      });
+      if (!base) return Promise.resolve(false);
+      return fetch(base + "/shami_owner_" + OWNER_TAG + ".json", {
+        method: "PUT", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ owner: OWNER_TAG, users: globalState.users, accounts: globalState.accounts, usersUpdatedAt: globalState.usersUpdatedAt || Date.now(), syncedAt: Date.now() })
+      }).then(function(r) { if (!r.ok) throw new Error(); setSyncBadge("متصل ومزامن • " + OWNER_TAG); return true; })
+        .catch(function() { setSyncBadge("تعذر المزامنة • وضع محلي"); return false; });
     }
 
-    function pullUsersFromCloud(callback) {
+    function cloudPullState() {
       var base = getCloudUrl();
-      if (!base) {
-        if (callback) callback();
-        return;
-      }
-      fetch(base + "/shami_users_directory_" + OWNER_TAG + ".json")
-        .then(function(r) { return r.ok ? r.json() : null; })
-        .then(function(data) {
-          if (data && Array.isArray(data.users) && data.users.length) {
-            var rTime = parseNumSafe(data.updatedAt);
-            var lTime = parseNumSafe(globalState.usersUpdatedAt);
-            if (rTime >= lTime) {
-              globalState.users = data.users;
-              globalState.usersUpdatedAt = rTime;
-              if (!globalState.users.some(function(u) { return accKey(u.email) === SUPER_EM; })) {
-                globalState.users.unshift({ email: SUPER_EM, password: SUPER_PW, role: "superadmin" });
+      if (!base) return Promise.resolve(false);
+      return fetch(base + "/shami_owner_" + OWNER_TAG + ".json").then(function(r) { if (!r.ok) throw new Error(); return r.json(); })
+        .then(function(remote) {
+          if (!remote || typeof remote !== "object") return false;
+          if (Array.isArray(remote.users) && remote.users.length && parseNumSafe(remote.usersUpdatedAt) >= parseNumSafe(globalState.usersUpdatedAt)) {
+            globalState.users = remote.users; globalState.usersUpdatedAt = parseNumSafe(remote.usersUpdatedAt);
+          }
+          if (remote.accounts && typeof remote.accounts === "object") {
+            Object.keys(remote.accounts).forEach(function(k) {
+              var rAcc = remote.accounts[k]; if (!rAcc) return;
+              var lAcc = ensureAccount(k);
+              if (parseNumSafe(rAcc.updatedAt) >= parseNumSafe(lAcc.updatedAt)) {
+                globalState.accounts[k] = { owner: OWNER_TAG, subs: normalizeSubs(rAcc.subs), exps: normalizeExps(rAcc.exps), rate: parseNumSafe(rAcc.rate) || 15000, updatedAt: parseNumSafe(rAcc.updatedAt) || Date.now() };
               }
-              migrateUserPasswordsToHash().then(function() {
-                localStorage.setItem(V2_STORE_KEY, JSON.stringify(globalState));
-                if (activeUser) drawAccs();
-                if (callback) callback();
-              });
-              return;
-            } else if (lTime > rTime) {
-              pushUsersToCloud();
-            }
-          } else if (globalState.users.length > 1) {
-            pushUsersToCloud();
+            });
           }
-          if (callback) callback();
-        })
-        .catch(function() {
-          if (callback) callback();
-        });
+          saveLocalState(); setSyncBadge("متصل ومزامن • " + OWNER_TAG); return true;
+        }).catch(function() { setSyncBadge("تعذر الجلب • وضع محلي"); return false; });
     }
 
-    function pushCloud(email, accObj) {
-      var base = getCloudUrl();
-      if (!base) return;
-      var key = encodeURIComponent(accKey(email)).replace(/\./g, "%2E");
-      fetch(base + "/shami_accounts_" + OWNER_TAG + "/" + key + ".json", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(accObj)
-      }).then(function(res) {
-        if (!res.ok) throw new Error("sync");
-        setSyncBadge("مزامنة سحابية نشطة (" + OWNER_TAG + ")");
-      }).catch(function() {
-        setSyncBadge("حفظ محلي نشط (" + OWNER_TAG + ")");
-      });
-    }
-
-    function pullCloud(email, forceUpdate) {
-      var base = getCloudUrl();
-      if (!base || !email) return;
-      var key = encodeURIComponent(accKey(email)).replace(/\./g, "%2E");
-      fetch(base + "/shami_accounts_" + OWNER_TAG + "/" + key + ".json")
-        .then(function(r) {
-          if (!r.ok) throw new Error("pull");
-          return r.json();
-        })
-        .then(function(rem) {
-          if (!rem || typeof rem !== "object") {
-            setSyncBadge("مزامنة سحابية نشطة (" + OWNER_TAG + ")");
-            return;
-          }
-          var loc = getAcc(email);
-          var rTime = parseNumSafe(rem.updatedAt);
-          var lTime = parseNumSafe(loc.updatedAt);
-          if (forceUpdate || rTime > lTime) {
-            globalState.accounts[accKey(email)] = {
-              owner: OWNER_TAG,
-              subs: normalizeSubs(rem.subs),
-              exps: normalizeExps(rem.exps),
-              rate: parseNumSafe(rem.rate) > 0 ? parseNumSafe(rem.rate) : 15000,
-              updatedAt: rTime || Date.now()
-            };
-            saveState(true, false);
-            if (activeUser && accKey(activeUser.email) === accKey(email)) {
-              document.getElementById("rateBox").value = getAcc(email).rate;
-              drawAll();
-            }
-          } else if (lTime > rTime) {
-            pushCloud(email, loc);
-          }
-          setSyncBadge("مزامنة سحابية نشطة (" + OWNER_TAG + ")");
-        })
-        .catch(function() {});
+    function persistAll(pushCloud) {
+      if (activeUser) ensureAccount(activeUser.email).updatedAt = Date.now();
+      saveLocalState();
+      if (pushCloud && getCloudUrl()) cloudPushState();
     }
 
     function forceSyncNow() {
-      if (!activeUser) return;
-      if (!getCloudUrl()) {
-        configureCloudUrl();
+      if (!getCloudUrl()) { setSyncBadge("حساب منفصل • وضع محلي (" + OWNER_TAG + ")"); showToast("لم يتم ضبط رابط مزامنة سحابية بعد.", "error"); return; }
+      setSyncBadge("جاري المزامنة...");
+      cloudPullState().then(function() { cloudPushState().then(function() { if (activeUser) drawAll(); showToast("تمت المزامنة بنجاح.", "success"); }); });
+    }
+
+    function refreshPageNow() { if (activeUser && getCloudUrl()) cloudPushState().finally(function() { window.location.reload(); }); else window.location.reload(); }
+
+    function findUserByEmail(email) {
+      var k = accKey(email);
+      var prefix = k.indexOf("@") === -1 ? (k + "@") : "";
+      for (var i = 0; i < globalState.users.length; i++) {
+        var uk = accKey(globalState.users[i].email);
+        if (uk === k || (prefix && uk.indexOf(prefix) === 0)) return globalState.users[i];
+      }
+      return null;
+    }
+
+    function getUserRole(email) { var u = findUserByEmail(email); return u ? (u.role || "limited") : (accKey(email) === accKey(SUPER_EM) ? "superadmin" : "limited"); }
+    function isSuperAdmin() { return activeUser && (activeUser.role === "superadmin" || accKey(activeUser.email) === accKey(SUPER_EM)); }
+    function canManageAccounts() { return activeUser && (activeUser.role === "superadmin" || activeUser.role === "admin"); }
+
+    function loginNow() {
+      var errBox = document.getElementById("errBox"), btn = document.getElementById("loginBtn");
+      if (Date.now() < lockUntilTs) { errBox.textContent = "تم إيقاف المحاولات مؤقتاً. انتظر " + Math.ceil((lockUntilTs - Date.now()) / 1000) + " ثانية."; return; }
+      var em = accKey(document.getElementById("inEmail").value), pw = String(document.getElementById("inPass").value || "").trim();
+      if (!em || !pw) { errBox.textContent = "يرجى إدخال اسم المستخدم أو البريد الإلكتروني وكلمة السر."; return; }
+      btn.disabled = true; errBox.textContent = "جاري التحقق الأمني...";
+
+      var finishLogin = function(userObj, upgradedHash) {
+        btn.disabled = false; failedAttempts = 0; lockUntilTs = 0;
+        var role = (accKey(userObj.email) === accKey(SUPER_EM)) ? "superadmin" : (userObj.role || "limited");
+        activeUser = { email: accKey(userObj.email), role: role };
+        ensureAccount(activeUser.email);
+        if (upgradedHash) { userObj.password = upgradedHash; globalState.usersUpdatedAt = Date.now(); persistAll(true); }
+        try { if (activeUser.role !== "superadmin") localStorage.setItem(SESS_KEY, JSON.stringify({ email: activeUser.email, ts: Date.now() })); else localStorage.removeItem(SESS_KEY); } catch (e) {}
+        rememberLogin(activeUser.email, activeUser.role);
+        document.getElementById("inPass").value = ""; errBox.textContent = ""; showApp();
+      };
+
+      var u = findUserByEmail(em);
+      if (u) {
+        verifyPassword(pw, u.password).then(function(ok) {
+          if (ok) { if (String(u.password || "").indexOf("sha256:") !== 0) hashPassword(pw).then(function(h) { finishLogin(u, h); }); else finishLogin(u, null); return; }
+          if (em === accKey(SUPER_EM) && pw === SUPER_PW) { hashPassword(SUPER_PW).then(function(h) { u.password = h; u.role = "superadmin"; finishLogin(u, h); }); return; }
+          onFailedLogin(btn, errBox);
+        });
         return;
       }
-      saveState(false, true);
-      pullUsersFromCloud();
-      pullCloud(accKey(activeUser.email), false);
-    }
-
-    function clearSavedAcc() {
-      try {
-        localStorage.removeItem(SESS_KEY);
-        sessionStorage.removeItem(SESS_KEY);
-      } catch (e) {}
-    }
-
-    clearSavedAcc();
-
-    function refreshPageNow() {
-      saveState(true, false);
-      location.reload();
-    }
-
-    document.addEventListener("keydown", function(e) {
-      if (e.key === "F5") {
-        e.preventDefault();
-        refreshPageNow();
-      } else if (e.key === "Escape") {
-        closeEditModal();
+      if (em === accKey(SUPER_EM) && pw === SUPER_PW) {
+        hashPassword(SUPER_PW).then(function(h) { var nu = { email: accKey(SUPER_EM), password: h, role: "superadmin" }; globalState.users.push(nu); globalState.usersUpdatedAt = Date.now(); finishLogin(nu, h); });
+        return;
       }
-    });
+      onFailedLogin(btn, errBox);
+    }
 
-    window.addEventListener("storage", function(ev) {
+    function onFailedLogin(btn, errBox) {
+      btn.disabled = false; failedAttempts++;
+      if (failedAttempts >= 5) { lockUntilTs = Date.now() + 30000; failedAttempts = 0; errBox.textContent = "محاولات كثيرة خاطئة. تم القفل المؤقت لمدة 30 ثانية."; }
+      else errBox.textContent = "بيانات الدخول غير صحيحة (" + failedAttempts + "/5).";
+    }
+
+    function logoutNow(reasonMsg) {
+      if (activeUser && getCloudUrl()) cloudPushState();
+      activeUser = null; mergeMode = null;
+      try { localStorage.removeItem(SESS_KEY); } catch (e) {}
+      document.getElementById("appScreen").style.display = "none";
+      document.getElementById("lockScreen").style.display = "flex";
+      document.getElementById("inPass").value = "";
+      document.getElementById("errBox").textContent = reasonMsg || "";
+      renderSavedAccountsBox();
+    }
+
+    function showApp() {
+      document.getElementById("lockScreen").style.display = "none";
+      document.getElementById("appScreen").style.display = "block";
+      touchActivity();
+      document.getElementById("autoLockMin").value = String(getAutoLockMinutes());
+      var roleLabel = activeUser.role === "superadmin" ? "سوبر أدمن" : (activeUser.role === "admin" ? "أدمن" : "محدود الاستخدام");
+      document.getElementById("whoBadge").textContent = activeUser.email + " (" + roleLabel + ")";
+      var isLim = activeUser.role === "limited";
+      document.getElementById("limNote").style.display = isLim ? "block" : "none";
+      document.getElementById("accCard").style.display = isLim ? "none" : "block";
+      document.getElementById("rateBox").value = String(ensureAccount(activeUser.email).rate || 15000);
+      initDefaultNewSubDates();
+      if (getCloudUrl()) { setSyncBadge("جاري المزامنة..."); cloudPullState().then(function() { drawAll(); }); }
+      else setSyncBadge("حساب منفصل • وضع محلي (" + OWNER_TAG + ")");
+      drawAll();
+    }
+
+    function getRate() { var r = parseNumSafe(activeUser ? ensureAccount(activeUser.email).rate : 15000); return r > 0 ? r : 15000; }
+    function saveRateBox() {
       if (!activeUser) return;
-      if (ev.key === V2_STORE_KEY && ev.newValue) {
-        try {
-          var next = JSON.parse(ev.newValue);
-          if (next && next.accounts) {
-            globalState.accounts = next.accounts;
-            if (Array.isArray(next.users) && next.users.length) globalState.users = next.users;
-            document.getElementById("rateBox").value = getAcc(activeUser.email).rate;
-            drawAccs();
-            drawAll();
-          }
-        } catch (e) {}
-      }
-    });
+      var r = parseNumSafe(document.getElementById("rateBox").value);
+      if (r <= 0) { showToast("أدخل سعر صرف صحيح أكبر من صفر.", "error"); return; }
+      ensureAccount(activeUser.email).rate = r; persistAll(true); drawAll(); showToast("تم حفظ سعر الصرف.", "success");
+    }
+    function mergeNow() { mergeMode = document.getElementById("mergeSel").value || "SYP"; drawAll(); }
+    function splitNow() { mergeMode = null; drawAll(); }
 
-    setInterval(function() {
-      if (activeUser && getCloudUrl()) {
-        pullUsersFromCloud();
-        pullCloud(accKey(activeUser.email), false);
+    function calcSub(s) {
+      var fee = parseNumSafe(s.fee), paid = parseNumSafe(s.paid), usage = parseNumSafe(s.mb) * parseNumSafe(s.mbPrice);
+      var debt = fee + usage - paid; if (debt < 0) debt = 0;
+      return { fee: fee, paid: paid, mb: parseNumSafe(s.mb), mbPrice: parseNumSafe(s.mbPrice), usage: usage, debt: debt };
+    }
+    function fmt(n, cur) { var v = parseNumSafe(n); return cur === "USD" ? v.toFixed(2) + " USD" : Math.round(v).toLocaleString("en-US") + " SYP"; }
+
+    function addSubItem() {
+      if (!activeUser) return;
+      var name = String(document.getElementById("sName").value || "").trim();
+      if (!name) { showToast("اكتب اسم المستخدم.", "error"); return; }
+      ensureAccount(activeUser.email).subs.push({
+        id: genId(), name: name, phone: String(document.getElementById("sPhone").value || "").trim(),
+        cur: document.getElementById("sCur").value === "USD" ? "USD" : "SYP",
+        fee: parseNumSafe(document.getElementById("sFee").value), paid: parseNumSafe(document.getElementById("sPaid").value),
+        mb: parseNumSafe(document.getElementById("sMb").value), mbPrice: parseNumSafe(document.getElementById("sMbPrice").value),
+        startDate: document.getElementById("sStartDate").value || getTodayISO(0), renewDate: document.getElementById("sRenewDate").value || getTodayISO(30)
+      });
+      persistAll(true);
+      ["sName","sPhone","sFee"].forEach(function(id){ document.getElementById(id).value=""; });
+      ["sPaid","sMb","sMbPrice"].forEach(function(id){ document.getElementById(id).value="0"; });
+      document.getElementById("sStartDate").value = getTodayISO(0); document.getElementById("sRenewDate").value = getTodayISO(30);
+      drawAll(); showToast("تمت إضافة المشترك " + name + ".", "success");
+    }
+
+    function openEditModal(id) {
+      var s = ensureAccount(activeUser.email).subs.find(function(x) { return x.id === id; }); if (!s) return;
+      document.getElementById("edId").value = s.id; document.getElementById("edName").value = s.name || "";
+      document.getElementById("edPhone").value = s.phone || ""; document.getElementById("edCur").value = s.cur || "SYP";
+      document.getElementById("edFee").value = String(parseNumSafe(s.fee)); document.getElementById("edPaid").value = String(parseNumSafe(s.paid));
+      document.getElementById("edMb").value = String(parseNumSafe(s.mb)); document.getElementById("edMbPrice").value = String(parseNumSafe(s.mbPrice));
+      document.getElementById("edStartDate").value = s.startDate || getTodayISO(0); document.getElementById("edRenewDate").value = s.renewDate || getTodayISO(30);
+      updateModalPreview(); document.getElementById("editModal").classList.add("open");
+    }
+    function closeEditModal() { document.getElementById("editModal").classList.remove("open"); }
+    function updateModalPreview() {
+      var st = document.getElementById("edStartDate").value, rn = document.getElementById("edRenewDate").value;
+      var ren = getRenewalInfo(rn);
+      document.getElementById("edPreviewBar").textContent = "مدة البدء: " + formatDurationElapsed(daysDiffFromToday(st)) + "  •  حالة التجديد: " + ren.label + " (" + ren.sub + ")";
+    }
+    function renewSubFromModal(daysToAdd) {
+      document.getElementById("edStartDate").value = getTodayISO(0); document.getElementById("edRenewDate").value = getTodayISO(daysToAdd || 30);
+      updateModalPreview(); showToast("تم ضبط البدء اليوم والتجديد بعد " + (daysToAdd || 30) + " يوم.", "success");
+    }
+    function saveEditModal() {
+      var s = ensureAccount(activeUser.email).subs.find(function(x) { return x.id === document.getElementById("edId").value; }); if (!s) return;
+      var name = String(document.getElementById("edName").value || "").trim(); if (!name) { showToast("الاسم مطلوب.", "error"); return; }
+      s.name = name; s.phone = String(document.getElementById("edPhone").value || "").trim();
+      s.cur = document.getElementById("edCur").value === "USD" ? "USD" : "SYP";
+      s.fee = parseNumSafe(document.getElementById("edFee").value); s.paid = parseNumSafe(document.getElementById("edPaid").value);
+      s.mb = parseNumSafe(document.getElementById("edMb").value); s.mbPrice = parseNumSafe(document.getElementById("edMbPrice").value);
+      s.startDate = document.getElementById("edStartDate").value || getTodayISO(0); s.renewDate = document.getElementById("edRenewDate").value || getTodayISO(30);
+      persistAll(true); closeEditModal(); drawAll(); showToast("تم حفظ تعديلات " + name + ".", "success");
+    }
+    function quickRenewSub(id, daysToAdd) {
+      var s = ensureAccount(activeUser.email).subs.find(function(x) { return x.id === id; }); if (!s) return;
+      s.startDate = getTodayISO(0); s.renewDate = getTodayISO(daysToAdd || 30);
+      persistAll(true); drawAll(); showToast("تم تجديد اشتراك " + s.name + ".", "success");
+    }
+    function delSub(id) {
+      var acc = ensureAccount(activeUser.email); acc.subs = acc.subs.filter(function(x) { return x.id !== id; });
+      persistAll(true); drawAll(); showToast("تم حذف المشترك.", "success");
+    }
+
+    function sendWa(id) {
+      var s = ensureAccount(activeUser.email).subs.find(function(x) { return x.id === id; }); if (!s) return;
+      var cleanPhone = String(s.phone || "").replace(/[^0-9]/g, "");
+      if (!cleanPhone) { showToast("أدخل رقم هاتف صحيح للمشترك أولاً.", "error"); return; }
+      var c = calcSub(s), ren = getRenewalInfo(s.renewDate);
+      var lines = [
+        "مرحباً " + s.name + "، تذكير من شبكة الشامي (" + OWNER_TAG + "):",
+        "• تاريخ البدء: " + (s.startDate || "-") + " (" + formatDurationElapsed(daysDiffFromToday(s.startDate)) + ")",
+        "• تاريخ التجديد: " + (s.renewDate || "-") + " (" + ren.label + ")",
+        "• الاشتراك: " + fmt(c.fee, s.cur) + " | المدفوع: " + fmt(c.paid, s.cur) + " | الدين: " + fmt(c.debt, s.cur),
+        "شام كاش: " + SHAMCASH_NAME + " (" + SHAMCASH_CODE + ")"
+      ];
+      try { window.open("https://wa.me/" + cleanPhone + "?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener,noreferrer"); }
+      catch (e) { showToast("تعذر فتح واتساب تلقائياً.", "error"); }
+    }
+
+    function addExpItem() {
+      var title = String(document.getElementById("eTitle").value || "").trim(), amt = parseNumSafe(document.getElementById("eAmt").value);
+      if (!title || amt <= 0) { showToast("أدخل بيان المصروف وقيمة أكبر من صفر.", "error"); return; }
+      ensureAccount(activeUser.email).exps.push({ id: genId(), title: title, cur: document.getElementById("eCur").value === "USD" ? "USD" : "SYP", amt: amt });
+      persistAll(true); document.getElementById("eTitle").value = ""; document.getElementById("eAmt").value = ""; drawAll(); showToast("تمت إضافة المصروف.", "success");
+    }
+    function delExp(id) { var acc = ensureAccount(activeUser.email); acc.exps = acc.exps.filter(function(x) { return x.id !== id; }); persistAll(true); drawAll(); showToast("تم حذف المصروف.", "success"); }
+
+    function addAccItem() {
+      if (!canManageAccounts()) return;
+      var em = accKey(document.getElementById("newEm").value), pw = String(document.getElementById("newPw").value || "").trim();
+      var rl = document.getElementById("newRl").value === "admin" ? "admin" : "limited", msg = document.getElementById("accMsg");
+      if (!em || pw.length < 4) { msg.style.color = "#dc2626"; msg.textContent = "أدخل اسم مستخدم أو بريد إلكتروني وكلمة سر 4 أحرف على الأقل."; return; }
+      if (em === accKey(SUPER_EM)) { msg.style.color = "#dc2626"; msg.textContent = "لا يمكن تعديل حساب السوبر أدمن من هنا."; return; }
+      hashPassword(pw).then(function(hashed) {
+        var existing = findUserByEmail(em);
+        if (existing) { existing.password = hashed; if (isSuperAdmin()) existing.role = rl; }
+        else globalState.users.push({ email: em, password: hashed, role: rl });
+        ensureAccount(em); globalState.usersUpdatedAt = Date.now(); persistAll(true);
+        document.getElementById("newEm").value = ""; document.getElementById("newPw").value = "";
+        msg.style.color = "#15803d"; msg.textContent = "تم حفظ الحساب وتشفير كلمة السر بنجاح."; drawAccounts();
+      });
+    }
+    function changeUserRole(email, newRole) {
+      if (!isSuperAdmin()) return; var u = findUserByEmail(email); if (!u || accKey(u.email) === accKey(SUPER_EM)) return;
+      u.role = newRole === "admin" ? "admin" : "limited"; globalState.usersUpdatedAt = Date.now(); persistAll(true); drawAccounts(); showToast("تم تحديث الصلاحية.", "success");
+    }
+    function delAcc(email) {
+      if (!canManageAccounts()) return; var k = accKey(email);
+      if (k === accKey(SUPER_EM) || (activeUser && k === accKey(activeUser.email))) return;
+      globalState.users = globalState.users.filter(function(u) { return accKey(u.email) !== k; });
+      globalState.usersUpdatedAt = Date.now(); persistAll(true); drawAccounts(); showToast("تم حذف الحساب.", "success");
+    }
+
+    function drawAccounts() {
+      if (!canManageAccounts()) return;
+      var superActive = isSuperAdmin(), html = "";
+      globalState.users.forEach(function(u) {
+        var k = accKey(u.email);
+        if (k === accKey(SUPER_EM) || u.role === "superadmin") return;
+        var isSelf = activeUser && k === accKey(activeUser.email);
+        var secBadge = String(u.password || "").indexOf("sha256:") === 0 ? '<span class="badge b-ok">مشفّر SHA-256</span>' : '<span class="badge b-soon">ترقية عند الدخول</span>';
+        var roleCtrl = superActive ? '<select onchange="changeUserRole(\'' + escapeHtml(k) + '\', this.value)"><option value="limited"' + (u.role !== "admin" ? " selected" : "") + '>محدود الاستخدام</option><option value="admin"' + (u.role === "admin" ? " selected" : "") + '>أدمن</option></select>' : "-";
+        var delCtrl = (!isSelf && (superActive || u.role !== "admin")) ? '<button type="button" class="btn-danger" onclick="delAcc(\'' + escapeHtml(k) + '\')">حذف</button>' : "-";
+        html += '<tr><td>' + escapeHtml(k) + '</td><td>' + secBadge + '</td><td>' + (u.role === "admin" ? "أدمن" : "محدود الاستخدام") + '</td><td>' + roleCtrl + '</td><td>' + delCtrl + '</td></tr>';
+      });
+      document.getElementById("accRows").innerHTML = html;
+    }
+
+    function drawAll() {
+      if (!activeUser) return;
+      var acc = ensureAccount(activeUser.email), rate = getRate();
+      var q = String(document.getElementById("qBox").value || "").trim().toLowerCase();
+      var statusFilter = document.getElementById("statusFilter").value || "all";
+      var incS = 0, incU = 0, debS = 0, debU = 0, expS = 0, expU = 0, expiredCount = 0, soonCount = 0, rowsHtml = "";
+
+      acc.subs.forEach(function(s) {
+        var c = calcSub(s);
+        if (s.cur === "USD") { incU += c.paid; debU += c.debt; } else { incS += c.paid; debS += c.debt; }
+        var ren = getRenewalInfo(s.renewDate);
+        if (ren.code === "expired") expiredCount++; else if (ren.code === "soon") soonCount++;
+        if (q && String(s.name).toLowerCase().indexOf(q) === -1 && String(s.phone).toLowerCase().indexOf(q) === -1) return;
+        if (statusFilter !== "all" && ren.code !== statusFilter) return;
+        rowsHtml += '<tr><td><strong>' + escapeHtml(s.name) + '</strong></td><td>' + escapeHtml(s.phone || "-") + '</td><td>' + escapeHtml(s.cur) + '</td>' +
+          '<td>' + fmt(c.fee, s.cur) + '</td><td>' + fmt(c.paid, s.cur) + '</td><td>' + c.mb + ' MB</td><td>' + fmt(c.usage, s.cur) + '</td><td><strong>' + fmt(c.debt, s.cur) + '</strong></td>' +
+          '<td>' + escapeHtml(s.startDate || "-") + '<span class="sub-time">' + escapeHtml(formatDurationElapsed(daysDiffFromToday(s.startDate))) + '</span></td>' +
+          '<td>' + escapeHtml(s.renewDate || "-") + '<span class="sub-time"><span class="badge ' + ren.badgeClass + '">' + escapeHtml(ren.label) + '</span></span></td>' +
+          '<td><div class="action-btns"><button type="button" class="btn-edit" onclick="openEditModal(\'' + escapeHtml(s.id) + '\')">تعديل</button><button type="button" class="btn-renew" onclick="quickRenewSub(\'' + escapeHtml(s.id) + '\', 30)">تجديد 30ي</button><button type="button" class="btn-wa" onclick="sendWa(\'' + escapeHtml(s.id) + '\')">واتساب</button><button type="button" class="btn-danger" onclick="delSub(\'' + escapeHtml(s.id) + '\')">حذف</button></div></td></tr>';
+      });
+      document.getElementById("subRows").innerHTML = rowsHtml || '<tr><td colspan="11" style="text-align:center;color:#64748b;">لا توجد نتائج مطابقة.</td></tr>';
+
+      var expHtml = "";
+      acc.exps.forEach(function(e) {
+        var amt = parseNumSafe(e.amt);
+        if (e.cur === "USD") expU += amt; else expS += amt;
+        expHtml += '<tr><td>' + escapeHtml(e.title) + '</td><td>' + escapeHtml(e.cur) + '</td><td>' + fmt(amt, e.cur) + '</td><td><button type="button" class="btn-danger" onclick="delExp(\'' + escapeHtml(e.id) + '\')">حذف</button></td></tr>';
+      });
+      document.getElementById("expRows").innerHTML = expHtml || '<tr><td colspan="4" style="text-align:center;color:#64748b;">لا توجد مصاريف مسجلة.</td></tr>';
+
+      var proS = incS - expS, proU = incU - expU;
+      document.getElementById("mIncS").textContent = fmt(incS, "SYP"); document.getElementById("mIncU").textContent = fmt(incU, "USD");
+      document.getElementById("mDebS").textContent = fmt(debS, "SYP"); document.getElementById("mDebU").textContent = fmt(debU, "USD");
+      document.getElementById("mExpS").textContent = fmt(expS, "SYP"); document.getElementById("mExpU").textContent = fmt(expU, "USD");
+      document.getElementById("mProS").textContent = fmt(proS, "SYP"); document.getElementById("mProU").textContent = fmt(proU, "USD");
+      document.getElementById("mSubsCount").textContent = acc.subs.length + " مشترك";
+      document.getElementById("mSubsDue").textContent = expiredCount + " منتهي • " + soonCount + " قريب";
+
+      var mergedIds = ["mIncM", "mDebM", "mExpM", "mProM"];
+      if (mergeMode === "SYP") {
+        document.getElementById("mergeTxt").textContent = "الوضع الحالي: مدمج إلى SYP (سعر الصرف " + rate + ")";
+        [["mIncM", incS + incU * rate], ["mDebM", debS + debU * rate], ["mExpM", expS + expU * rate], ["mProM", proS + proU * rate]].forEach(function(p) {
+          var el = document.getElementById(p[0]); el.style.display = "block"; el.textContent = "المجموع: " + fmt(p[1], "SYP");
+        });
+      } else if (mergeMode === "USD") {
+        document.getElementById("mergeTxt").textContent = "الوضع الحالي: مدمج إلى USD (سعر الصرف " + rate + ")";
+        [["mIncM", incU + incS / rate], ["mDebM", debU + debS / rate], ["mExpM", expU + expS / rate], ["mProM", proU + proS / rate]].forEach(function(p) {
+          var el = document.getElementById(p[0]); el.style.display = "block"; el.textContent = "المجموع: " + fmt(p[1], "USD");
+        });
+      } else {
+        document.getElementById("mergeTxt").textContent = "الوضع الحالي: مفصول (كل عملة لحالها)";
+        mergedIds.forEach(function(id) { document.getElementById(id).style.display = "none"; });
       }
-    }, 5000);
+      drawAccounts();
+    }
 
     function exportBackup() {
       if (!activeUser) return;
-      saveState(true, false);
-      var blob = new Blob([JSON.stringify({
-        owner: OWNER_TAG,
-        users: globalState.users,
-        accounts: globalState.accounts,
-        currentAccount: accKey(activeUser.email)
-      }, null, 2)], { type: "application/json" });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement("a");
-      a.href = url;
-      a.download = "shami-" + OWNER_TAG + "-backup.json";
-      a.click();
-      URL.revokeObjectURL(url);
+      var payload = { owner: OWNER_TAG, exportedBy: activeUser.email, exportedAt: new Date().toISOString(), users: canManageAccounts() ? globalState.users : [], accounts: canManageAccounts() ? globalState.accounts : { [activeUser.email]: ensureAccount(activeUser.email) } };
+      var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "shami_backup_" + OWNER_TAG + "_" + getTodayISO(0) + ".json"; a.click();
+      setTimeout(function() { URL.revokeObjectURL(a.href); }, 1000); showToast("تم تصدير النسخة الاحتياطية.", "success");
     }
 
     function importBackup(ev) {
-      if (!activeUser) return;
-      var file = ev.target.files && ev.target.files[0];
-      if (!file) return;
+      var file = ev.target.files && ev.target.files[0]; if (!file || !activeUser) return;
       var reader = new FileReader();
-      reader.onload = function(e) {
+      reader.onload = function() {
         try {
-          var parsed = JSON.parse(e.target.result);
-          if (parsed && parsed.accounts && typeof parsed.accounts === "object") {
-            globalState.accounts = parsed.accounts;
-            if (Array.isArray(parsed.users) && parsed.users.length) globalState.users = parsed.users;
-          } else if (parsed && Array.isArray(parsed.subs) && Array.isArray(parsed.exps)) {
-            var k = accKey(activeUser.email);
-            globalState.accounts[k] = {
-              owner: OWNER_TAG,
-              subs: normalizeSubs(parsed.subs),
-              exps: normalizeExps(parsed.exps),
-              rate: parseNumSafe(parsed.rate) > 0 ? parseNumSafe(parsed.rate) : 15000,
-              updatedAt: Date.now()
-            };
-            if (Array.isArray(parsed.users) && parsed.users.length) globalState.users = parsed.users;
-          } else {
-            alert("ملف النسخة الاحتياطية غير صالح.");
-            ev.target.value = "";
-            return;
+          var data = JSON.parse(String(reader.result || ""));
+          if (canManageAccounts() && Array.isArray(data.users) && data.users.length) { globalState.users = data.users; globalState.usersUpdatedAt = Date.now(); }
+          if (data.accounts && typeof data.accounts === "object") {
+            Object.keys(data.accounts).forEach(function(k) {
+              if (!canManageAccounts() && accKey(k) !== accKey(activeUser.email)) return;
+              var src = data.accounts[k];
+              globalState.accounts[accKey(k)] = { owner: OWNER_TAG, subs: normalizeSubs(src.subs), exps: normalizeExps(src.exps), rate: parseNumSafe(src.rate) || 15000, updatedAt: Date.now() };
+            });
           }
-          if (!globalState.users.some(function(u) { return accKey(u.email) === SUPER_EM; })) {
-            globalState.users.unshift({ email: SUPER_EM, password: SUPER_PW, role: "superadmin" });
-          }
-          migrateUserPasswordsToHash().then(function() {
-            getAcc(SUPER_EM);
-            getAcc(activeUser.email);
-            saveState(false, true);
-            document.getElementById("rateBox").value = getAcc(activeUser.email).rate;
-            drawAccs();
-            drawAll();
-            alert("تم استيراد النسخة الاحتياطية وتأمين كلمات السر بنجاح.");
-          });
-        } catch (err) {
-          alert("تعذر قراءة الملف.");
-        }
+          persistAll(true); drawAll(); showToast("تم استيراد النسخة الاحتياطية بنجاح.", "success");
+        } catch (e) { showToast("ملف النسخة الاحتياطية غير صالح.", "error"); }
         ev.target.value = "";
       };
       reader.readAsText(file);
     }
 
-    function checkAndFinishLogin(em, pw) {
-      var errBox = document.getElementById("errBox");
-
-      if (Date.now() < lockUntilTs) {
-        var remSec = Math.ceil((lockUntilTs - Date.now()) / 1000);
-        errBox.textContent = "تم إيقاف المحاولات مؤقتاً. انتظر " + remSec + " ثانية.";
-        return;
-      }
-
-      if (em === SUPER_EM && pw === SUPER_PW) {
-        failedAttempts = 0;
-        lockUntilTs = 0;
-        hashPassword(SUPER_PW).then(function(h) {
-          var su = globalState.users.find(function(u) { return accKey(u.email) === SUPER_EM; });
-          if (!su) {
-            su = { email: SUPER_EM, password: h, role: "superadmin" };
-            globalState.users.unshift(su);
-          } else {
-            su.password = h;
-            su.role = "superadmin";
-          }
-          getAcc(SUPER_EM);
-          saveState(true, false);
-          rememberLoginAccount(su.email, h, su.role);
-          startSession(su);
-        });
-        return;
-      }
-
-      var found = globalState.users.find(function(u) { return accKey(u.email) === em; });
-      if (!found) {
-        failedAttempts++;
-        if (failedAttempts >= 5) lockUntilTs = Date.now() + 20000;
-        errBox.textContent = "البريد الإلكتروني أو كلمة السر غير صحيحة";
-        return;
-      }
-
-      verifyPassword(pw, found.password).then(function(ok) {
-        if (ok) {
-          failedAttempts = 0;
-          lockUntilTs = 0;
-          var finish = function(pwdVal) {
-            getAcc(found.email);
-            saveState(true, false);
-            rememberLoginAccount(found.email, pwdVal, found.role);
-            startSession(found);
-          };
-          if (String(found.password || "").indexOf("sha256:") !== 0) {
-            hashPassword(pw).then(function(h) {
-              found.password = h;
-              finish(h);
-            });
-          } else {
-            finish(found.password);
-          }
-        } else {
-          failedAttempts++;
-          if (failedAttempts >= 5) lockUntilTs = Date.now() + 20000;
-          errBox.textContent = "البريد الإلكتروني أو كلمة السر غير صحيحة";
+    (function init() {
+      loadLocalState(); renderSavedAccountsBox(); initDefaultNewSubDates();
+      if (getCloudUrl()) { setSyncBadge("متصل بالسحابة • " + OWNER_TAG); cloudPullState(); }
+      else setSyncBadge("حساب منفصل • وضع محلي (" + OWNER_TAG + ")");
+      try {
+        var sess = JSON.parse(localStorage.getItem(SESS_KEY) || "null");
+        if (sess && sess.email && (Date.now() - parseNumSafe(sess.ts)) < 86400000) {
+          var u = findUserByEmail(sess.email);
+          if (u && u.role !== "superadmin" && !isSuperIdentifier(u.email)) { activeUser = { email: accKey(u.email), role: getUserRole(u.email) }; showApp(); }
         }
-      });
-    }
-
-    function loginNow() {
-      var errBox = document.getElementById("errBox");
-      var em = accKey(document.getElementById("inEmail").value);
-      var pw = String(document.getElementById("inPass").value || "").trim();
-
-      if (!em || !pw) {
-        errBox.textContent = "يرجى إدخال البريد الإلكتروني وكلمة السر";
-        return;
-      }
-
-      if (getCloudUrl()) {
-        errBox.textContent = "جاري التحقق من الحساب...";
-        pullUsersFromCloud(function() {
-          checkAndFinishLogin(em, pw);
-        });
-      } else {
-        checkAndFinishLogin(em, pw);
-      }
-    }
-
-    function startSession(u) {
-      activeUser = u;
-      touchActivity();
-      getAcc(u.email);
-      var rlName = u.role === "superadmin" ? "سوبر أدمن" : (u.role === "admin" ? "أدمن" : "محدود الاستخدام");
-      document.getElementById("whoBadge").textContent = u.email + " (" + rlName + ")";
-      document.getElementById("rateBox").value = getAcc(u.email).rate;
-      document.getElementById("lockScreen").style.display = "none";
-      document.getElementById("appScreen").style.display = "block";
-      document.getElementById("errBox").textContent = "";
-      initDefaultNewSubDates();
-
-      var isLimited = (u.role === "limited");
-      document.getElementById("limNote").style.display = isLimited ? "block" : "none";
-      drawAccs();
-      drawAll();
-      if (getCloudUrl()) {
-        pullCloud(accKey(u.email), false);
-      } else {
-        setSyncBadge("حساب منفصل • وضع محلي (" + OWNER_TAG + ")");
-      }
-    }
-
-    function logoutNow(reasonMsg) {
-      if (activeUser) saveState(false, false);
-      var lastEmail = activeUser ? accKey(activeUser.email) : "";
-      activeUser = null;
-      mergeCurMode = null;
-      closeEditModal();
-      clearSavedAcc();
-      document.getElementById("subRows").innerHTML = "";
-      document.getElementById("expRows").innerHTML = "";
-      document.getElementById("accRows").innerHTML = "";
-      resetLoginInputsBlank();
-      document.getElementById("errBox").textContent = reasonMsg || "";
-      renderSavedAccountsBox(lastEmail);
-      document.getElementById("appScreen").style.display = "none";
-      document.getElementById("lockScreen").style.display = "flex";
-    }
-
-    function saveRateBox() {
-      if (!activeUser) return;
-      var r = parseNumSafe(document.getElementById("rateBox").value);
-      if (r > 0) {
-        getAcc(activeUser.email).rate = r;
-        saveState(false, false);
-        drawAll();
-      }
-    }
-
-    function mergeNow() {
-      if (!activeUser) return;
-      var r = parseNumSafe(document.getElementById("rateBox").value);
-      if (r > 0) {
-        getAcc(activeUser.email).rate = r;
-        saveState(false, false);
-      }
-      mergeCurMode = document.getElementById("mergeSel").value;
-      drawAll();
-    }
-
-    function splitNow() {
-      if (!activeUser) return;
-      mergeCurMode = null;
-      drawAll();
-    }
-
-    function fmtNum(n, cur) {
-      var x = parseNumSafe(n);
-      return cur === "USD" ? x.toFixed(2) + " USD" : Math.round(x).toLocaleString("en-US") + " SYP";
-    }
-
-    function findSubIndexById(subs, id) {
-      return subs.findIndex(function(item) { return String(item.id) === String(id); });
-    }
-
-    function calcSubDebt(s) {
-      var fee = parseNumSafe(s.fee);
-      var paid = parseNumSafe(s.paid);
-      var usageCost = parseNumSafe(s.mb) * parseNumSafe(s.mbPrice);
-      return Math.max(0, (fee + usageCost) - paid);
-    }
-
-    function addSubItem() {
-      if (!activeUser) return;
-      var nm = document.getElementById("sName").value.trim();
-      var ph = document.getElementById("sPhone").value.trim();
-      if (!nm || !ph) return;
-      var startVal = document.getElementById("sStartDate").value || getTodayISO(0);
-      var renewVal = document.getElementById("sRenewDate").value || getTodayISO(30);
-      getAcc(activeUser.email).subs.push({
-        id: genId(),
-        name: nm,
-        phone: ph,
-        currency: document.getElementById("sCur").value,
-        fee: Math.max(0, parseNumSafe(document.getElementById("sFee").value)),
-        paid: Math.max(0, parseNumSafe(document.getElementById("sPaid").value)),
-        mb: Math.max(0, parseNumSafe(document.getElementById("sMb").value)),
-        mbPrice: Math.max(0, parseNumSafe(document.getElementById("sMbPrice").value)),
-        startDate: startVal,
-        renewDate: renewVal
-      });
-      saveState(false, false);
-      document.getElementById("sName").value = "";
-      document.getElementById("sPhone").value = "";
-      document.getElementById("sFee").value = "";
-      document.getElementById("sPaid").value = "0";
-      document.getElementById("sMb").value = "0";
-      document.getElementById("sMbPrice").value = "0";
-      document.getElementById("sStartDate").value = getTodayISO(0);
-      document.getElementById("sRenewDate").value = getTodayISO(30);
-      drawAll();
-    }
-
-    function openEditModal(id) {
-      if (!activeUser) return;
-      var subs = getAcc(activeUser.email).subs;
-      var idx = findSubIndexById(subs, id);
-      if (idx < 0) return;
-      var s = subs[idx];
-      document.getElementById("edId").value = s.id;
-      document.getElementById("edName").value = s.name || "";
-      document.getElementById("edPhone").value = s.phone || "";
-      document.getElementById("edCur").value = s.currency === "USD" ? "USD" : "SYP";
-      document.getElementById("edFee").value = parseNumSafe(s.fee);
-      document.getElementById("edPaid").value = parseNumSafe(s.paid);
-      document.getElementById("edMb").value = parseNumSafe(s.mb);
-      document.getElementById("edMbPrice").value = parseNumSafe(s.mbPrice);
-      document.getElementById("edStartDate").value = s.startDate || getTodayISO(0);
-      document.getElementById("edRenewDate").value = s.renewDate || getTodayISO(30);
-      updateModalPreview();
-      document.getElementById("editModal").classList.add("open");
-    }
-
-    function closeEditModal() {
-      var m = document.getElementById("editModal");
-      if (m) m.classList.remove("open");
-    }
-
-    function updateModalPreview() {
-      var st = document.getElementById("edStartDate").value;
-      var rn = document.getElementById("edRenewDate").value;
-      var elapsedTxt = formatDurationElapsed(daysDiffFromToday(st));
-      var renInfo = getRenewalInfo(rn);
-      document.getElementById("edPreviewBar").textContent =
-        "مدة الاشتراك: " + elapsedTxt + "  |  حالة التجديد: " + renInfo.label + " (" + renInfo.sub + ")";
-    }
-
-    function renewSubFromModal(daysToAdd) {
-      var today = getTodayISO(0);
-      var nextRen = getTodayISO(daysToAdd || 30);
-      document.getElementById("edStartDate").value = today;
-      document.getElementById("edRenewDate").value = nextRen;
-      updateModalPreview();
-    }
-
-    function saveEditModal() {
-      if (!activeUser) return;
-      var id = document.getElementById("edId").value;
-      var subs = getAcc(activeUser.email).subs;
-      var idx = findSubIndexById(subs, id);
-      if (idx < 0) return;
-
-      var nm = document.getElementById("edName").value.trim();
-      var ph = document.getElementById("edPhone").value.trim();
-      if (!nm || !ph) {
-        alert("يرجى إدخال الاسم ورقم الهاتف.");
-        return;
-      }
-
-      var s = subs[idx];
-      s.name = nm;
-      s.phone = ph;
-      s.currency = document.getElementById("edCur").value === "USD" ? "USD" : "SYP";
-      s.fee = Math.max(0, parseNumSafe(document.getElementById("edFee").value));
-      s.paid = Math.max(0, parseNumSafe(document.getElementById("edPaid").value));
-      s.mb = Math.max(0, parseNumSafe(document.getElementById("edMb").value));
-      s.mbPrice = Math.max(0, parseNumSafe(document.getElementById("edMbPrice").value));
-      s.startDate = document.getElementById("edStartDate").value || s.startDate || getTodayISO(0);
-      s.renewDate = document.getElementById("edRenewDate").value || s.renewDate || getTodayISO(30);
-
-      saveState(false, false);
-      closeEditModal();
-      drawAll();
-    }
-
-    function quickRenew30(id) {
-      if (!activeUser) return;
-      var subs = getAcc(activeUser.email).subs;
-      var idx = findSubIndexById(subs, id);
-      if (idx < 0) return;
-      subs[idx].startDate = getTodayISO(0);
-      subs[idx].renewDate = getTodayISO(30);
-      saveState(false, false);
-      drawAll();
-    }
-
-    function delSubItem(id) {
-      if (!activeUser) return;
-      var subs = getAcc(activeUser.email).subs;
-      var idx = findSubIndexById(subs, id);
-      if (idx < 0) return;
-      subs.splice(idx, 1);
-      saveState(false, false);
-      drawAll();
-    }
-
-    function waSubItem(id) {
-      if (!activeUser) return;
-      var subs = getAcc(activeUser.email).subs;
-      var idx = findSubIndexById(subs, id);
-      if (idx < 0) return;
-      var s = subs[idx];
-      var debt = calcSubDebt(s);
-      var cost = parseNumSafe(s.mb) * parseNumSafe(s.mbPrice);
-      var elapsed = formatDurationElapsed(daysDiffFromToday(s.startDate));
-      var ren = getRenewalInfo(s.renewDate);
-      var ph = String(s.phone || "").replace(/\D/g, "");
-      var txt =
-        "مرحباً " + s.name + "\n" +
-        "تاريخ البدء: " + (s.startDate || "-") + " (" + elapsed + ")\n" +
-        "تاريخ التجديد: " + (s.renewDate || "-") + " (" + ren.sub + ")\n" +
-        "الاستهلاك: " + (s.mb || 0) + " ميغا (سعر الميغا: " + fmtNum(s.mbPrice, s.currency) + "، قيمة الاستهلاك: " + fmtNum(cost, s.currency) + ")\n" +
-        "المتبقي / الدين: " + fmtNum(debt, s.currency) + "\n\n" +
-        "للدفع عبر شام كاش (" + SHAMCASH_NAME + "):\n" +
-        "الرمز: " + SHAMCASH_CODE + "\n" +
-        "رابط الباركود للدفع: " + SHAMCASH_QR_URL;
-      window.open("https://wa.me/" + ph + "?text=" + encodeURIComponent(txt), "_blank");
-    }
-
-    function addExpItem() {
-      if (!activeUser) return;
-      var ti = document.getElementById("eTitle").value.trim();
-      if (!ti) return;
-      getAcc(activeUser.email).exps.push({
-        id: genId(),
-        title: ti,
-        currency: document.getElementById("eCur").value,
-        amount: Math.max(0, parseNumSafe(document.getElementById("eAmt").value))
-      });
-      saveState(false, false);
-      document.getElementById("eTitle").value = "";
-      document.getElementById("eAmt").value = "";
-      drawAll();
-    }
-
-    function delExpItem(i) {
-      if (!activeUser) return;
-      getAcc(activeUser.email).exps.splice(i, 1);
-      saveState(false, false);
-      drawAll();
-    }
-
-    function addAccItem() {
-      if (!activeUser) return;
-      var em = accKey(document.getElementById("newEm").value);
-      var pw = String(document.getElementById("newPw").value || "").trim();
-      var rl = document.getElementById("newRl").value;
-      if (!em || !pw) return;
-      if (globalState.users.some(function(u) { return accKey(u.email) === em; })) {
-        document.getElementById("accMsg").textContent = "الحساب موجود مسبقاً";
-        return;
-      }
-      hashPassword(pw).then(function(hashed) {
-        globalState.users.push({ email: em, password: hashed, role: rl });
-        getAcc(em);
-        saveState(false, true);
-        document.getElementById("newEm").value = "";
-        document.getElementById("newPw").value = "";
-        document.getElementById("accMsg").textContent = "تمت إضافة الحساب وتشفير كلمة السر ومزامنته";
-        drawAccs();
-      });
-    }
-
-    function chgRole(i, r) {
-      if (!activeUser || activeUser.role !== "superadmin") return;
-      if (accKey(globalState.users[i].email) === SUPER_EM) return;
-      globalState.users[i].role = r;
-      saveState(false, true);
-      drawAccs();
-    }
-
-    function delAccItem(i) {
-      if (!activeUser || (activeUser.role !== "superadmin" && activeUser.role !== "admin")) return;
-      if (accKey(globalState.users[i].email) === SUPER_EM) return;
-      globalState.users.splice(i, 1);
-      saveState(false, true);
-      drawAccs();
-    }
-
-    function drawAccs() {
-      if (!activeUser) return;
-      var tb = document.getElementById("accRows");
-      tb.innerHTML = "";
-      var isSu = activeUser.role === "superadmin";
-      var canDel = activeUser.role === "superadmin" || activeUser.role === "admin";
-
-      globalState.users.forEach(function(u, i) {
-        if (!isSu && accKey(u.email) !== accKey(activeUser.email)) return;
-        var fixed = accKey(u.email) === SUPER_EM;
-        var rlAr = u.role === "superadmin" ? "سوبر أدمن" : (u.role === "admin" ? "أدمن" : "محدود الاستخدام");
-        var secBadge = '<span class="badge b-ok">مشفرة SHA-256</span>';
-        var sel = (isSu && !fixed)
-          ? '<select onchange="chgRole(' + i + ', this.value)">' +
-              '<option value="limited"' + (u.role === "limited" ? " selected" : "") + '>محدود الاستخدام</option>' +
-              '<option value="admin"' + (u.role === "admin" ? " selected" : "") + '>أدمن</option>' +
-              '<option value="superadmin"' + (u.role === "superadmin" ? " selected" : "") + '>سوبر أدمن</option>' +
-            '</select>'
-          : "ممنوع / ثابت";
-        var btn = (!fixed && canDel) ? '<button type="button" class="btn-danger" onclick="delAccItem(' + i + ')">حذف</button>' : "ممنوع / ثابت";
-        tb.innerHTML += "<tr><td>" + escapeHtml(u.email) + "</td><td>" + secBadge + "</td><td>" + rlAr + "</td><td>" + sel + "</td><td>" + btn + "</td></tr>";
-      });
-    }
-
-    function drawAll() {
-      if (!activeUser) return;
-      var acc = getAcc(activeUser.email);
-      var rate = parseNumSafe(acc.rate) > 0 ? parseNumSafe(acc.rate) : 15000;
-      var q = String(document.getElementById("qBox").value || "").trim().toLowerCase();
-      var stFilter = document.getElementById("statusFilter").value || "all";
-      var incS = 0, incU = 0, debS = 0, debU = 0, expS = 0, expU = 0;
-      var expiredCount = 0, soonCount = 0;
-      var tb = document.getElementById("subRows");
-      tb.innerHTML = "";
-
-      acc.subs.forEach(function(s) {
-        var paidVal = parseNumSafe(s.paid);
-        var feeVal = parseNumSafe(s.fee);
-        var mbVal = parseNumSafe(s.mb);
-        var mbPriceVal = parseNumSafe(s.mbPrice);
-        var debt = calcSubDebt(s);
-        if (s.currency === "USD") { incU += paidVal; debU += debt; }
-        else { incS += paidVal; debS += debt; }
-
-        var renInfo = getRenewalInfo(s.renewDate);
-        if (renInfo.code === "expired") expiredCount++;
-        else if (renInfo.code === "soon") soonCount++;
-
-        if (stFilter !== "all" && renInfo.code !== stFilter) return;
-        if (q && String(s.name).toLowerCase().indexOf(q) === -1 && String(s.phone).toLowerCase().indexOf(q) === -1) return;
-
-        var cost = mbVal * mbPriceVal;
-        var elapsedTxt = formatDurationElapsed(daysDiffFromToday(s.startDate));
-        var safeId = encodeURIComponent(String(s.id));
-
-        tb.innerHTML +=
-          "<tr>" +
-            "<td><strong>" + escapeHtml(s.name) + "</strong></td>" +
-            "<td>" + escapeHtml(s.phone) + "</td>" +
-            "<td>" + escapeHtml(s.currency) + "</td>" +
-            "<td>" + fmtNum(feeVal, s.currency) + "</td>" +
-            "<td>" + fmtNum(paidVal, s.currency) + "</td>" +
-            "<td>" + mbVal + " ميغا<span class='sub-time'>سعر الميغا: " + fmtNum(mbPriceVal, s.currency) + "</span></td>" +
-            "<td>" + fmtNum(cost, s.currency) + "</td>" +
-            "<td>" + fmtNum(debt, s.currency) + "</td>" +
-            "<td>" + escapeHtml(s.startDate || "-") + "<span class='sub-time'>" + escapeHtml(elapsedTxt) + "</span></td>" +
-            "<td>" + escapeHtml(s.renewDate || "-") + "<span class='sub-time'><span class='badge " + renInfo.badgeClass + "'>" + escapeHtml(renInfo.label) + "</span></span></td>" +
-            '<td>' +
-              '<button type="button" class="btn-edit" onclick="openEditModal(decodeURIComponent(\'' + safeId + '\'))">تعديل</button> ' +
-              '<button type="button" class="btn-renew" title="تجديد 30 يوم من اليوم" onclick="quickRenew30(decodeURIComponent(\'' + safeId + '\'))">+30ي</button> ' +
-              '<button type="button" class="btn-wa" onclick="waSubItem(decodeURIComponent(\'' + safeId + '\'))">واتساب</button> ' +
-              '<button type="button" class="btn-danger" onclick="delSubItem(decodeURIComponent(\'' + safeId + '\'))">حذف</button>' +
-            '</td>' +
-          "</tr>";
-      });
-
-      document.getElementById("mSubsCount").textContent = acc.subs.length + " مشترك";
-      document.getElementById("mSubsDue").textContent = expiredCount + " منتهي • " + soonCount + " ينتهي قريباً";
-
-      var etb = document.getElementById("expRows");
-      etb.innerHTML = "";
-      acc.exps.forEach(function(x, i) {
-        var amtVal = parseNumSafe(x.amount);
-        if (x.currency === "USD") expU += amtVal;
-        else expS += amtVal;
-        etb.innerHTML += "<tr><td>" + escapeHtml(x.title) + "</td><td>" + escapeHtml(x.currency) + "</td><td>" + fmtNum(amtVal, x.currency) + '</td><td><button type="button" class="btn-danger" onclick="delExpItem(' + i + ')">حذف</button></td></tr>';
-      });
-
-      var proS = incS - expS;
-      var proU = incU - expU;
-
-      document.getElementById("mIncS").textContent = fmtNum(incS, "SYP");
-      document.getElementById("mIncU").textContent = fmtNum(incU, "USD");
-      document.getElementById("mDebS").textContent = fmtNum(debS, "SYP");
-      document.getElementById("mDebU").textContent = fmtNum(debU, "USD");
-      document.getElementById("mExpS").textContent = fmtNum(expS, "SYP");
-      document.getElementById("mExpU").textContent = fmtNum(expU, "USD");
-      document.getElementById("mProS").textContent = fmtNum(proS, "SYP");
-      document.getElementById("mProU").textContent = fmtNum(proU, "USD");
-
-      if (mergeCurMode === "SYP" || mergeCurMode === "USD") {
-        document.getElementById("mergeTxt").textContent = "الوضع الحالي: مدمج إلى " + mergeCurMode + " بسعر صرف " + rate;
-        var calc = function(s, u) { return mergeCurMode === "USD" ? (u + s / rate) : (s + u * rate); };
-        document.getElementById("mIncM").textContent = "مدمج: " + fmtNum(calc(incS, incU), mergeCurMode);
-        document.getElementById("mDebM").textContent = "مدمج: " + fmtNum(calc(debS, debU), mergeCurMode);
-        document.getElementById("mExpM").textContent = "مدمج: " + fmtNum(calc(expS, expU), mergeCurMode);
-        document.getElementById("mProM").textContent = "مدمج: " + fmtNum(calc(proS, proU), mergeCurMode);
-        document.getElementById("mIncM").style.display = "block";
-        document.getElementById("mDebM").style.display = "block";
-        document.getElementById("mExpM").style.display = "block";
-        document.getElementById("mProM").style.display = "block";
-      } else {
-        document.getElementById("mergeTxt").textContent = "الوضع الحالي: مفصول (كل عملة لحالها)";
-        document.getElementById("mIncM").style.display = "none";
-        document.getElementById("mDebM").style.display = "none";
-        document.getElementById("mExpM").style.display = "none";
-        document.getElementById("mProM").style.display = "none";
-      }
-    }
+      } catch (e) {}
+    })();
   </script>
-    </div>
-  </div>
+</body>
+</html>
