@@ -580,7 +580,7 @@
                 <span class="brand-pill">نظام إدارة الشبكة المحمي • odai</span>
             </div>
             <h2 class="lock-title">تسجيل الدخول - شبكة الشامي</h2>
-            <p class="lock-sub">اختر حساباً محفوظاً أو أدخل البريد الإلكتروني وكلمة السر</p>
+            <p class="lock-sub">اختر حساباً محفوظاً أو أدخل اسم المستخدم وكلمة السر</p>
 
             <div id="savedAccBox" class="saved-box" style="display:none;">
                 <label for="savedAccSel">الحسابات المحفوظة على هذا المتصفح</label>
@@ -592,8 +592,8 @@
 
             <form autocomplete="off" onsubmit="event.preventDefault(); loginNow();">
                 <div class="field">
-                    <label for="inEmail">البريد الإلكتروني</label>
-                    <input type="email" id="inEmail" name="shami_user_email" placeholder="example@gmail.com" autocomplete="off">
+                    <label for="inEmail">اسم المستخدم</label>
+                    <input type="text" id="inEmail" name="shami_user_email" placeholder="odai" autocomplete="off">
                 </div>
                 <br>
                 <div class="field">
@@ -790,7 +790,7 @@
                 <h2>إضافة حساب جديد وإدارة الصلاحيات</h2>
             </div>
             <div class="grid">
-                <div class="field"><label for="newEm">البريد الإلكتروني</label><input type="email" id="newEm" autocomplete="off"></div>
+                <div class="field"><label for="newEm">اسم المستخدم أو البريد</label><input type="text" id="newEm" autocomplete="off"></div>
                 <div class="field"><label for="newPw">كلمة السر</label><input type="text" id="newPw" autocomplete="off"></div>
                 <div class="field">
                     <label for="newRl">الصلاحية</label>
@@ -801,7 +801,7 @@
             <div id="accMsg" class="msg-ok"></div>
             <div class="table-wrap">
                 <table>
-                    <thead><tr><th>الإيميل</th><th>الحالة الأمنية</th><th>الصلاحية</th><th>تغيير الصلاحية (سوبر أدمن)</th><th>حذف</th></tr></thead>
+                    <thead><tr><th>المستخدم / الإيميل</th><th>الحالة الأمنية</th><th>الصلاحية</th><th>تغيير الصلاحية (سوبر أدمن)</th><th>حذف</th></tr></thead>
                     <tbody id="accRows"></tbody>
                 </table>
             </div>
@@ -839,7 +839,7 @@
     </div>
 
     <script>
-    const STORAGE_KEY = "shami_net_state_v1";
+    const STORAGE_KEY = "shami_net_state_v2";
     let state = {
       rate: 15000,
       mergeCurrency: null,
@@ -849,12 +849,17 @@
       subs: [],
       expenses: [],
       accounts: [
-        { email: "admin@shami.local", pass: "123456", role: "admin" }
+        { email: "odai", pass: "odai", role: "admin" }
       ],
       savedEmails: []
     };
 
     let idleTimer = null;
+
+    function escapeHtml(v) {
+      return String(v ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+    function escapeAttr(v) { return escapeHtml(v); }
 
     function loadState() {
       try {
@@ -917,9 +922,9 @@
       const email = document.getElementById("inEmail").value.trim().toLowerCase();
       const pass = document.getElementById("inPass").value;
       const errBox = document.getElementById("errBox");
-      const acc = state.accounts.find(a => a.email.toLowerCase() === email && a.pass === pass);
+      const acc = state.accounts.find(a => a.email.trim().toLowerCase() === email && a.pass === pass);
       if (!acc) {
-        errBox.textContent = "بيانات الدخول غير صحيحة (الافتراضي: admin@shami.local / 123456)";
+        errBox.textContent = "بيانات الدخول غير صحيحة.";
         return;
       }
       errBox.textContent = "";
@@ -943,12 +948,14 @@
       document.getElementById("lockScreen").style.display = "none";
       document.getElementById("appScreen").style.display = "block";
       const u = state.currentUser;
-      document.getElementById("whoBadge").textContent = `${u.email} (${u.role === "admin" ? "أدمن" : "محدود"})`;
-      document.getElementById("limNote").style.display = u.role === "limited" ? "block" : "none";
-      document.getElementById("accCard").style.display = u.role === "admin" ? "block" : "none";
+      const isAdmin = u?.role === "admin";
+      document.getElementById("whoBadge").textContent = `${u.email} (${isAdmin ? "أدمن" : "محدود"})`;
+      document.getElementById("limNote").style.display = isAdmin ? "none" : "block";
+      document.getElementById("accCard").style.display = isAdmin ? "block" : "none";
       document.getElementById("rateBox").value = state.rate;
       document.getElementById("autoLockMin").value = String(state.autoLockMin ?? 10);
       if (!document.getElementById("sStartDate").value) document.getElementById("sStartDate").value = todayStr();
+      updateSyncBadge();
       resetIdleTimer();
       drawAll();
     }
@@ -962,14 +969,14 @@
     }
 
     function saveAutoLockSetting() {
-      state.autoLockMin = Number(document.getElementById("autoLockMin").value || 0);
+      state.autoLockMin = Number(document.getElementById("autoLockMin").value);
       saveState();
       resetIdleTimer();
     }
 
     function saveRateBox() {
       const r = num(document.getElementById("rateBox").value);
-      if (r <= 0) return alert("أدخل سعر صرف صحيح.");
+      if (r <= 0) return;
       state.rate = r;
       saveState();
       drawAll();
@@ -987,11 +994,22 @@
       drawAll();
     }
 
+    function toMerged(val, cur) {
+      const r = num(state.rate) || 15000;
+      if (state.mergeCurrency === "SYP") return cur === "USD" ? val * r : val;
+      if (state.mergeCurrency === "USD") return cur === "SYP" ? val / r : val;
+      return val;
+    }
+
+    function subUsage(s) { return num(s.mb) * num(s.mbPrice); }
+    function subTotal(s) { return num(s.fee) + subUsage(s); }
+    function subDebt(s) { return Math.max(0, subTotal(s) - num(s.paid)); }
+
     function addSubItem() {
       const name = document.getElementById("sName").value.trim();
-      if (!name) return alert("أدخل اسم المستخدم.");
+      if (!name) return;
       state.subs.push({
-        id: Date.now() + Math.random(),
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
         name,
         phone: document.getElementById("sPhone").value.trim(),
         cur: document.getElementById("sCur").value,
@@ -1002,270 +1020,226 @@
         startDate: document.getElementById("sStartDate").value || todayStr(),
         renewDate: document.getElementById("sRenewDate").value || ""
       });
-      document.getElementById("sName").value = "";
-      document.getElementById("sPhone").value = "";
-      document.getElementById("sFee").value = "";
+      ["sName", "sPhone", "sFee", "sMb", "sMbPrice", "sRenewDate"].forEach(id => document.getElementById(id).value = "");
       document.getElementById("sPaid").value = "0";
-      document.getElementById("sMb").value = "0";
-      document.getElementById("sMbPrice").value = "0";
       saveState();
-      drawAll();
-    }
-
-    function openEditModal(id) {
-      const s = state.subs.find(x => String(x.id) === String(id));
-      if (!s) return;
-      document.getElementById("edId").value = s.id;
-      document.getElementById("edName").value = s.name;
-      document.getElementById("edPhone").value = s.phone;
-      document.getElementById("edCur").value = s.cur;
-      document.getElementById("edFee").value = s.fee;
-      document.getElementById("edPaid").value = s.paid;
-      document.getElementById("edMb").value = s.mb;
-      document.getElementById("edMbPrice").value = s.mbPrice;
-      document.getElementById("edStartDate").value = s.startDate || "";
-      document.getElementById("edRenewDate").value = s.renewDate || "";
-      updateModalPreview();
-      document.getElementById("editModal").classList.add("open");
-    }
-
-    function closeEditModal() {
-      document.getElementById("editModal").classList.remove("open");
-    }
-
-    function updateModalPreview() {
-      const fee = num(document.getElementById("edFee").value);
-      const mbTotal = num(document.getElementById("edMb").value) * num(document.getElementById("edMbPrice").value);
-      const paid = num(document.getElementById("edPaid").value);
-      const cur = document.getElementById("edCur").value;
-      const debt = Math.max(0, fee + mbTotal - paid);
-      const diff = daysDiff(document.getElementById("edRenewDate").value);
-      const statusTxt = diff === null ? "غير محدد" : diff < 0 ? `متأخر ${Math.abs(diff)} يوم` : `متبقي ${diff} يوم`;
-      document.getElementById("edPreview").textContent = `الدين التقديري: ${fmt(debt, cur)} • حالة التجديد: ${statusTxt}`;
-    }
-
-    function saveEditModal() {
-      const id = document.getElementById("edId").value;
-      const s = state.subs.find(x => String(x.id) === String(id));
-      if (!s) return;
-      s.name = document.getElementById("edName").value.trim() || s.name;
-      s.phone = document.getElementById("edPhone").value.trim();
-      s.cur = document.getElementById("edCur").value;
-      s.fee = num(document.getElementById("edFee").value);
-      s.paid = num(document.getElementById("edPaid").value);
-      s.mb = num(document.getElementById("edMb").value);
-      s.mbPrice = num(document.getElementById("edMbPrice").value);
-      s.startDate = document.getElementById("edStartDate").value;
-      s.renewDate = document.getElementById("edRenewDate").value;
-      saveState();
-      closeEditModal();
       drawAll();
     }
 
     function renewSub(id) {
-      const s = state.subs.find(x => String(x.id) === String(id));
+      const s = state.subs.find(x => x.id === id);
       if (!s) return;
-      const base = s.renewDate ? new Date(s.renewDate + "T00:00:00") : new Date();
-      base.setMonth(base.getMonth() + 1);
-      s.renewDate = base.toISOString().slice(0, 10);
+      const base = s.renewDate && s.renewDate >= todayStr() ? s.renewDate : todayStr();
+      const d = new Date(base + "T00:00:00");
+      d.setMonth(d.getMonth() + 1);
+      s.startDate = base;
+      s.renewDate = d.toISOString().slice(0, 10);
+      s.paid = 0;
       s.mb = 0;
       saveState();
       drawAll();
     }
 
-    function delSub(id) {
-      if (state.currentUser?.role !== "admin") return alert("الحذف متاح للأدمن فقط.");
-      state.subs = state.subs.filter(x => String(x.id) !== String(id));
+    function openEditModal(id) {
+      const s = state.subs.find(x => x.id === id);
+      if (!s) return;
+      edId.value = s.id;
+      edName.value = s.name;
+      edPhone.value = s.phone || "";
+      edCur.value = s.cur;
+      edFee.value = s.fee;
+      edPaid.value = s.paid;
+      edMb.value = s.mb;
+      edMbPrice.value = s.mbPrice;
+      edStartDate.value = s.startDate || "";
+      edRenewDate.value = s.renewDate || "";
+      updateModalPreview();
+      editModal.classList.add("open");
+    }
+
+    function closeEditModal() { editModal.classList.remove("open"); }
+
+    function updateModalPreview() {
+      const diffStart = daysDiff(edStartDate.value);
+      const diffRenew = daysDiff(edRenewDate.value);
+      const startTxt = diffStart === null ? "غير محدد" : `مضى ${Math.abs(diffStart)} يوم`;
+      const renewTxt = diffRenew === null ? "غير محدد" : diffRenew < 0 ? `متأخر ${Math.abs(diffRenew)} يوم` : `متبقي ${diffRenew} يوم`;
+      edPreview.textContent = `البدء: ${startTxt} • التجديد: ${renewTxt}`;
+    }
+
+    function saveEditModal() {
+      const s = state.subs.find(x => x.id === edId.value);
+      if (!s) return;
+      s.name = edName.value.trim() || s.name;
+      s.phone = edPhone.value.trim();
+      s.cur = edCur.value;
+      s.fee = num(edFee.value);
+      s.paid = num(edPaid.value);
+      s.mb = num(edMb.value);
+      s.mbPrice = num(edMbPrice.value);
+      s.startDate = edStartDate.value;
+      s.renewDate = edRenewDate.value;
       saveState();
+      closeEditModal();
       drawAll();
     }
 
-    function sendWhatsapp(id) {
-      const s = state.subs.find(x => String(x.id) === String(id));
+    function sendWa(id) {
+      const s = state.subs.find(x => x.id === id);
       if (!s) return;
       const phone = (s.phone || "").replace(/\D/g, "");
-      const debt = Math.max(0, s.fee + s.mb * s.mbPrice - s.paid);
-      const text = encodeURIComponent(`مرحباً ${s.name}، تذكير باشتراك شبكة الشامي. الموعد: ${s.renewDate || "-"}، المستحق: ${fmt(debt, s.cur)}`);
-      window.open(`https://wa.me/${phone}?text=${text}`, "_blank", "noopener");
+      const msg = encodeURIComponent(`مرحباً ${s.name}، تذكير باشتراك شبكة الشامي. المستحق: ${fmt(subTotal(s), s.cur)}، المدفوع: ${fmt(s.paid, s.cur)}، المتبقي: ${fmt(subDebt(s), s.cur)}، تاريخ التجديد: ${s.renewDate || "-"}.`);
+      window.open(`https://wa.me/${phone}?text=${msg}`, "_blank", "noopener");
     }
 
     function addExpItem() {
-      const title = document.getElementById("eTitle").value.trim();
-      const amt = num(document.getElementById("eAmt").value);
-      if (!title || amt <= 0) return alert("أدخل بيان المصروف وقيمة صحيحة.");
-      state.expenses.push({ id: Date.now() + Math.random(), title, cur: document.getElementById("eCur").value, amt });
-      document.getElementById("eTitle").value = "";
-      document.getElementById("eAmt").value = "";
+      const title = eTitle.value.trim();
+      const amt = num(eAmt.value);
+      if (!title || amt <= 0) return;
+      state.expenses.push({ id: Date.now().toString(36), title, cur: eCur.value, amt });
+      eTitle.value = "";
+      eAmt.value = "";
       saveState();
       drawAll();
     }
 
-    function delExp(id) {
-      if (state.currentUser?.role !== "admin") return alert("الحذف متاح للأدمن فقط.");
-      state.expenses = state.expenses.filter(x => String(x.id) !== String(id));
+    function delExpItem(id) {
+      state.expenses = state.expenses.filter(e => e.id !== id);
       saveState();
       drawAll();
     }
 
     function addAccItem() {
       if (state.currentUser?.role !== "admin") return;
-      const email = document.getElementById("newEm").value.trim().toLowerCase();
-      const pass = document.getElementById("newPw").value.trim();
-      const role = document.getElementById("newRl").value;
-      if (!email || !pass) return alert("أدخل البريد الإلكتروني وكلمة السر.");
-      if (state.accounts.some(a => a.email.toLowerCase() === email)) return alert("الحساب موجود مسبقاً.");
+      const email = newEm.value.trim().toLowerCase();
+      const pass = newPw.value;
+      const role = newRl.value;
+      if (!email || !pass) return;
+      if (state.accounts.some(a => a.email.toLowerCase() === email)) {
+        accMsg.textContent = "الحساب موجود مسبقاً.";
+        return;
+      }
       state.accounts.push({ email, pass, role });
-      document.getElementById("newEm").value = "";
-      document.getElementById("newPw").value = "";
-      document.getElementById("accMsg").textContent = "تمت إضافة الحساب.";
+      newEm.value = "";
+      newPw.value = "";
+      accMsg.textContent = "تمت إضافة الحساب.";
       saveState();
-      drawAccounts();
+      drawAll();
     }
 
-    function toggleRole(email) {
+    function changeRole(email, role) {
       if (state.currentUser?.role !== "admin") return;
       const acc = state.accounts.find(a => a.email === email);
-      if (!acc) return;
-      acc.role = acc.role === "admin" ? "limited" : "admin";
-      saveState();
-      drawAccounts();
+      if (acc) { acc.role = role; saveState(); drawAll(); }
     }
 
     function delAcc(email) {
-      if (state.currentUser?.role !== "admin") return;
-      if (state.accounts.length <= 1) return alert("لا يمكن حذف آخر حساب.");
+      if (state.currentUser?.role !== "admin" || state.accounts.length <= 1) return;
       state.accounts = state.accounts.filter(a => a.email !== email);
       saveState();
-      drawAccounts();
-    }
-
-    function convertAmount(val, fromCur, toCur) {
-      if (fromCur === toCur) return val;
-      return toCur === "USD" ? val / state.rate : val * state.rate;
+      drawAll();
     }
 
     function drawAll() {
-      const q = (document.getElementById("qBox").value || "").trim().toLowerCase();
-      const statusFilter = document.getElementById("statusFilter").value;
-
-      let incS = 0, incU = 0, debS = 0, debU = 0, expS = 0, expU = 0;
-      let expiredCount = 0, soonCount = 0;
+      const q = (qBox.value || "").trim().toLowerCase();
+      const status = statusFilter.value;
+      let expired = 0, soon = 0;
 
       const filtered = state.subs.filter(s => {
         const matchQ = !q || s.name.toLowerCase().includes(q) || (s.phone || "").toLowerCase().includes(q);
-        const d = daysDiff(s.renewDate);
-        let st = "active";
-        if (d !== null && d < 0) st = "expired";
-        else if (d !== null && d <= 3) st = "soon";
-        const matchSt = statusFilter === "all" || statusFilter === st;
-        return matchQ && matchSt;
+        const diff = daysDiff(s.renewDate);
+        const st = diff === null ? "active" : diff < 0 ? "expired" : diff <= 3 ? "soon" : "active";
+        if (st === "expired") expired++;
+        if (st === "soon") soon++;
+        return matchQ && (status === "all" || status === st);
       });
 
-      const subRows = document.getElementById("subRows");
       subRows.innerHTML = filtered.map(s => {
-        const usage = s.mb * s.mbPrice;
-        const debt = Math.max(0, s.fee + usage - s.paid);
-        if (s.cur === "USD") { incU += s.paid; debU += debt; } else { incS += s.paid; debS += debt; }
-
-        const elapsed = s.startDate ? Math.max(0, daysDiff(s.startDate) * -1) : null;
-        const rem = daysDiff(s.renewDate);
-        let badge = `<span class="badge b-ok">ساري</span>`;
-        if (rem !== null && rem < 0) { expiredCount++; badge = `<span class="badge b-exp">منتهي (${Math.abs(rem)}ي)</span>`; }
-        else if (rem !== null && rem <= 3) { soonCount++; badge = `<span class="badge b-soon">قريب (${rem}ي)</span>`; }
-
+        const diffStart = daysDiff(s.startDate);
+        const diffRenew = daysDiff(s.renewDate);
+        const badge = diffRenew === null
+          ? `<span class="badge b-ok">غير محدد</span>`
+          : diffRenew < 0
+            ? `<span class="badge b-exp">متأخر ${Math.abs(diffRenew)}ي</span>`
+            : diffRenew <= 3
+              ? `<span class="badge b-soon">ينتهي ${diffRenew}ي</span>`
+              : `<span class="badge b-ok">ساري (${diffRenew}ي)</span>`;
         return `<tr>
           <td>${escapeHtml(s.name)}</td>
           <td>${escapeHtml(s.phone || "-")}</td>
-          <td>${s.cur}</td>
+          <td>${escapeHtml(s.cur)}</td>
           <td>${fmt(s.fee, s.cur)}</td>
           <td>${fmt(s.paid, s.cur)}</td>
-          <td>${s.mb} MB</td>
-          <td>${fmt(usage, s.cur)}</td>
-          <td>${fmt(debt, s.cur)}</td>
-          <td>${escapeHtml(s.startDate || "-")}<span class="sub-time">${elapsed !== null ? `مضى ${elapsed} يوم` : ""}</span></td>
-          <td>${escapeHtml(s.renewDate || "-")}<span class="sub-time">${badge}</span></td>
+          <td>${num(s.mb)} MB</td>
+          <td>${fmt(subUsage(s), s.cur)}</td>
+          <td>${fmt(subDebt(s), s.cur)}</td>
+          <td>${escapeHtml(s.startDate || "-")}<span class="sub-time">${diffStart === null ? "" : `مضى ${Math.abs(diffStart)} يوم`}</span></td>
+          <td>${escapeHtml(s.renewDate || "-")}${badge}</td>
           <td>
             <button type="button" class="btn-edit" onclick="openEditModal('${s.id}')">تعديل</button>
             <button type="button" class="btn-renew" onclick="renewSub('${s.id}')">تجديد</button>
-            <button type="button" class="btn-wa" onclick="sendWhatsapp('${s.id}')">واتساب</button>
-            <button type="button" class="btn-danger" onclick="delSub('${s.id}')">حذف</button>
+            <button type="button" class="btn-wa" onclick="sendWa('${s.id}')">واتساب</button>
           </td>
         </tr>`;
       }).join("");
 
-      const expRows = document.getElementById("expRows");
-      expRows.innerHTML = state.expenses.map(e => {
-        if (e.cur === "USD") expU += e.amt; else expS += e.amt;
-        return `<tr>
-          <td>${escapeHtml(e.title)}</td>
-          <td>${e.cur}</td>
-          <td>${fmt(e.amt, e.cur)}</td>
-          <td><button type="button" class="btn-danger" onclick="delExp('${e.id}')">حذف</button></td>
-        </tr>`;
-      }).join("");
+      expRows.innerHTML = state.expenses.map(e => `<tr>
+        <td>${escapeHtml(e.title)}</td><td>${escapeHtml(e.cur)}</td><td>${fmt(e.amt, e.cur)}</td>
+        <td><button type="button" class="btn-danger" onclick="delExpItem('${e.id}')">حذف</button></td>
+      </tr>`).join("");
 
-      const proS = incS - expS;
-      const proU = incU - expU;
+      accRows.innerHTML = state.accounts.map(a => `<tr>
+        <td>${escapeHtml(a.email)}</td><td>محفوظ محلياً</td><td>${escapeHtml(a.role)}</td>
+        <td><select onchange="changeRole('${escapeAttr(a.email)}', this.value)">
+          <option value="limited" ${a.role === "limited" ? "selected" : ""}>محدود</option>
+          <option value="admin" ${a.role === "admin" ? "selected" : ""}>أدمن</option>
+        </select></td>
+        <td>${state.accounts.length > 1 ? `<button type="button" class="btn-danger" onclick="delAcc('${escapeAttr(a.email)}')">حذف</button>` : "-"}</td>
+      </tr>`).join("");
 
-      document.getElementById("mIncS").textContent = fmt(incS, "SYP");
-      document.getElementById("mIncU").textContent = fmt(incU, "USD");
-      document.getElementById("mDebS").textContent = fmt(debS, "SYP");
-      document.getElementById("mDebU").textContent = fmt(debU, "USD");
-      document.getElementById("mExpS").textContent = fmt(expS, "SYP");
-      document.getElementById("mExpU").textContent = fmt(expU, "USD");
-      document.getElementById("mProS").textContent = fmt(proS, "SYP");
-      document.getElementById("mProU").textContent = fmt(proU, "USD");
-      document.getElementById("mSubsCount").textContent = `${state.subs.length} مشترك`;
-      document.getElementById("mSubsDue").textContent = `${expiredCount} منتهي • ${soonCount} قريب`;
+      const sums = { incS: 0, incU: 0, debS: 0, debU: 0, expS: 0, expU: 0, mergedInc: 0, mergedDeb: 0, mergedExp: 0 };
+      state.subs.forEach(s => {
+        if (s.cur === "USD") { sums.incU += num(s.paid); sums.debU += subDebt(s); }
+        else { sums.incS += num(s.paid); sums.debS += subDebt(s); }
+        sums.mergedInc += toMerged(num(s.paid), s.cur);
+        sums.mergedDeb += toMerged(subDebt(s), s.cur);
+      });
+      state.expenses.forEach(e => {
+        if (e.cur === "USD") sums.expU += num(e.amt); else sums.expS += num(e.amt);
+        sums.mergedExp += toMerged(num(e.amt), e.cur);
+      });
 
-      const mergeTxt = document.getElementById("mergeTxt");
-      const targets = [
-        ["mIncM", incS, incU],
-        ["mDebM", debS, debU],
-        ["mExpM", expS, expU],
-        ["mProM", proS, proU]
-      ];
-      if (state.mergeCurrency) {
-        const to = state.mergeCurrency;
-        mergeTxt.textContent = `الوضع الحالي: مدمج إلى ${to} (سعر الصرف: ${state.rate})`;
-        targets.forEach(([id, sVal, uVal]) => {
-          const el = document.getElementById(id);
-          el.style.display = "block";
-          el.textContent = `المدمج: ${fmt(convertAmount(sVal, "SYP", to) + convertAmount(uVal, "USD", to), to)}`;
-        });
-      } else {
-        mergeTxt.textContent = "الوضع الحالي: مفصول (كل عملة لحالها)";
-        targets.forEach(([id]) => { document.getElementById(id).style.display = "none"; });
-      }
+      mIncS.textContent = fmt(sums.incS, "SYP"); mIncU.textContent = fmt(sums.incU, "USD");
+      mDebS.textContent = fmt(sums.debS, "SYP"); mDebU.textContent = fmt(sums.debU, "USD");
+      mExpS.textContent = fmt(sums.expS, "SYP"); mExpU.textContent = fmt(sums.expU, "USD");
+      mProS.textContent = fmt(sums.incS - sums.expS, "SYP"); mProU.textContent = fmt(sums.incU - sums.expU, "USD");
+      mSubsCount.textContent = `${state.subs.length} مشترك`;
+      mSubsDue.textContent = `${expired} منتهي • ${soon} قريب`;
 
-      drawAccounts();
+      const showM = Boolean(state.mergeCurrency);
+      mergeTxt.textContent = showM ? `الوضع الحالي: مدمج إلى ${state.mergeCurrency}` : "الوضع الحالي: مفصول (كل عملة لحالها)";
+      [["mIncM", sums.mergedInc], ["mDebM", sums.mergedDeb], ["mExpM", sums.mergedExp], ["mProM", sums.mergedInc - sums.mergedExp]].forEach(([id, v]) => {
+        const el = document.getElementById(id);
+        el.style.display = showM ? "block" : "none";
+        if (showM) el.textContent = `الدمج: ${fmt(v, state.mergeCurrency)}`;
+      });
     }
 
-    function drawAccounts() {
-      const tbody = document.getElementById("accRows");
-      tbody.innerHTML = state.accounts.map(a => `
-        <tr>
-          <td>${escapeHtml(a.email)}</td>
-          <td><span class="badge b-ok">محلي</span></td>
-          <td>${a.role === "admin" ? "أدمن" : "محدود الاستخدام"}</td>
-          <td><button type="button" class="btn-edit" onclick="toggleRole('${escapeAttr(a.email)}')">تبديل</button></td>
-          <td><button type="button" class="btn-danger" onclick="delAcc('${escapeAttr(a.email)}')">حذف</button></td>
-        </tr>
-      `).join("");
+    function updateSyncBadge() {
+      syncStatus.textContent = state.cloudUrl ? "مزامنة سحابية مفعلة" : "وضع محلي (LocalStorage)";
     }
 
     function configureCloudUrl() {
-      const u = prompt("أدخل رابط المزامنة السحابية (اختياري):", state.cloudUrl || "");
-      if (u !== null) {
-        state.cloudUrl = u.trim();
-        saveState();
-        document.getElementById("syncStatus").textContent = state.cloudUrl ? "رابط محفوظ" : "وضع محلي (LocalStorage)";
-      }
+      const url = prompt("أدخل رابط المزامنة السحابية (أو اتركه فارغاً للوضع المحلي):", state.cloudUrl || "");
+      if (url === null) return;
+      state.cloudUrl = url.trim();
+      saveState();
+      updateSyncBadge();
     }
 
-    function forceSyncNow() {
-      saveState();
-      document.getElementById("syncStatus").textContent = "تم الحفظ محلياً";
+    async function forceSyncNow() {
+      if (!state.cloudUrl) return alert("لم يتم إعداد رابط المزامنة بعد.");
+      await fetch(state.cloudUrl, { method: "POST", body: JSON.stringify({ rate: state.rate, subs: state.subs, expenses: state.expenses }) }).catch(() => alert("تعذرت المزامنة."));
     }
 
     function refreshPageNow() { location.reload(); }
@@ -1285,23 +1259,15 @@
       reader.onload = () => {
         try {
           const data = JSON.parse(reader.result);
-          state = { ...state, ...data };
+          state = { ...state, ...data, currentUser: state.currentUser };
           saveState();
-          drawAll();
-          alert("تم استيراد النسخة بنجاح.");
-        } catch (_) {
-          alert("ملف النسخة غير صالح.");
-        }
+          showApp();
+        } catch (_) { alert("ملف غير صالح."); }
       };
       reader.readAsText(file);
     }
 
-    function escapeHtml(s) {
-      return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-    }
-    function escapeAttr(s) { return escapeHtml(s); }
-
-    ["click", "keydown", "mousemove"].forEach(ev => document.addEventListener(ev, resetIdleTimer));
+    ["mousemove", "keydown", "click"].forEach(ev => document.addEventListener(ev, resetIdleTimer, { passive: true }));
     loadState();
     renderSavedAccounts();
     if (state.currentUser) showApp();
