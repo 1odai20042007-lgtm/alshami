@@ -896,19 +896,29 @@
       var base = getCloudUrl();
       if (!base) {
         setSyncBadge("وضع محلي (" + OWNER_TAG + ")");
-        return Promise.resolve();
+        return Promise.resolve(false);
       }
-      var url = base + "/shami_" + OWNER_TAG + ".json";
+      var cleanBase = base.replace(/\.json$/i, "");
+      var url = cleanBase + "/shami_" + OWNER_TAG + ".json";
+
       if (mode === "pull") {
-        return fetch(url).then(function(r) { return r.json(); }).then(function(remote) {
-          if (remote && typeof remote === "object") {
+        return fetch(url, { cache: "no-store" })
+          .then(function(r) {
+            if (!r.ok) throw new Error("HTTP " + r.status);
+            return r.json();
+          })
+          .then(function(remote) {
+            if (!remote || typeof remote !== "object") {
+              setSyncBadge("السحابة فارغة • جاهز للرفع");
+              return false;
+            }
             if (Array.isArray(remote.users) && parseNumSafe(remote.usersUpdatedAt) >= globalState.usersUpdatedAt) {
               globalState.users = remote.users;
               globalState.usersUpdatedAt = parseNumSafe(remote.usersUpdatedAt);
             }
             if (remote.accounts && typeof remote.accounts === "object") {
               Object.keys(remote.accounts).forEach(function(k) {
-                var rAcc = remote.accounts[k];
+                var rAcc = remote.accounts[k] || {};
                 var lAcc = globalState.accounts[k];
                 if (!lAcc || parseNumSafe(rAcc.updatedAt) >= parseNumSafe(lAcc.updatedAt)) {
                   globalState.accounts[k] = {
@@ -922,28 +932,42 @@
               });
             }
             saveLocalState();
-          }
-          setSyncBadge("متصل بالسحابة ✓");
-        }).catch(function() {
-          setSyncBadge("تعذر السحب • محلي");
-        });
+            setSyncBadge("متصل بالسحابة ✓");
+            return true;
+          })
+          .catch(function(err) {
+            console.error("Sync pull error:", err);
+            setSyncBadge("تعذر السحب (" + err.message + ")");
+            return false;
+          });
       }
+
       return fetch(url, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(globalState)
-      }).then(function() {
-        setSyncBadge("تمت المزامنة ✓");
-      }).catch(function() {
-        setSyncBadge("فشل الرفع • محلي");
-      });
+      })
+        .then(function(r) {
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          setSyncBadge("تمت المزامنة ✓");
+          return true;
+        })
+        .catch(function(err) {
+          console.error("Sync push error:", err);
+          setSyncBadge("فشل الرفع (" + err.message + ")");
+          return false;
+        });
     }
 
     function forceSyncNow() {
       setSyncBadge("جاري المزامنة...");
-      syncCloud("pull").then(function() {
-        syncCloud("push");
-        drawAll();
+      syncCloud("pull").then(function(pulledOk) {
+        if (pulledOk) {
+          drawAll();
+          syncCloud("push");
+        } else {
+          syncCloud("push");
+        }
       });
     }
 
